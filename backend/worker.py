@@ -27,6 +27,7 @@ from geometry import selection, area_km2, world_parts, clip_osm
 from styles import make_style, STYLE_VERSION
 from sources import overpass_query, source_tiles, merge_osm
 from download_queue import DownloadQueue, ServerBusyError
+from runtime_paths import bundled_tool
 
 OUT = sys.stdout
 HERE = Path(__file__).resolve().parent
@@ -218,7 +219,7 @@ def download(config, region, root, _single=False):
                   'attribution':'© OpenStreetMap contributors','license':'ODbL-1.0'}
 
 def locate_java(config):
-    values=[config.get('java',''), os.environ.get('JAVA_BIN',''),
+    values=[bundled_tool('java', HERE.parent), config.get('java',''), os.environ.get('JAVA_BIN',''),
             '/opt/homebrew/opt/openjdk@17/bin/java','/usr/local/opt/openjdk@17/bin/java',shutil.which('java')]
     for value in values:
         if value and Path(value).is_file(): return value

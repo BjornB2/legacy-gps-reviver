@@ -266,6 +266,7 @@ struct FoundDevice {
 
     func pythonPath() -> String {
         if let custom=ProcessInfo.processInfo.environment["REVIVER_PYTHON"],!custom.isEmpty { return custom }
+        if let bundled=BundledRuntime.python(in:Bundle.main.resourceURL) { return bundled.path }
         if let custom=UserDefaults.standard.string(forKey:"pythonPath"),!custom.isEmpty { return custom }
         if let url=Bundle.main.url(forResource:"Runtime",withExtension:"json"),
            let data=try? Data(contentsOf:url), let obj=try? JSONSerialization.jsonObject(with:data) as? [String:String],

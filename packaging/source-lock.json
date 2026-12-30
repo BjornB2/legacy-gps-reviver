@@ -1,0 +1,419 @@
+{
+  "schema_version": 1,
+  "purpose": "Pinned corresponding-source inputs for a same-release Sources.tar.gz; metadata alone is not a corresponding-source distribution.",
+  "distribution_ready": true,
+  "release_gate": {
+    "required_asset": "Sources.tar.gz",
+    "require_same_release_as_binary": true,
+    "require_verified_source_hashes": true,
+    "reject_unresolved_or_candidate_entries": true,
+    "written_offer": null,
+    "notes": "Do not claim a written source offer. Upload the complete corresponding sources, local modifications, and build/install scripts alongside the binary; verify the downloadable asset before making the binary public. Preserve downloaded license texts inside the app; the separate source archive does not replace binary notice requirements. Preserve the separate osmpbf jar and allow replacement with a compatible modified library; do not impose terms forbidding debugging modifications to that LGPL library.",
+    "include_project_source_and_build_scripts": true,
+    "verify_actual_bundled_dependency_provenance": true,
+    "retain_all_binary_dependency_notices": true,
+    "preserve_replaceable_osmpbf_jar": true,
+    "preserve_replaceable_geos_dylibs": true,
+    "retain_all_wheel_license_directories": true
+  },
+  "sources": [
+    {
+      "version": "17.0.21.1+2",
+      "license": "GPL-2.0-only WITH Classpath-exception-2.0",
+      "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk-sources_17.0.21.1_2.tar.gz",
+      "sha256": "8f1f079f28e006318c4f79f0736dbc1300cb4a07f8b7e3ff4d8efc3ef914ea73",
+      "evidence": "https://github.com/adoptium/temurin17-binaries/releases/expanded_assets/jdk-17.0.21.1%2B2",
+      "archive_name": "OpenJDK17U-jdk-sources_17.0.21.1_2.tar.gz",
+      "usage": "Source asset for both pinned macOS JRE architectures; retain release build metadata, legal notices and corresponding build instructions.",
+      "status": "pinned",
+      "name": "temurin17"
+    },
+    {
+      "version": "1.19.1",
+      "license": "GPL-3.0-or-later",
+      "url": "https://github.com/osmcode/osmium-tool/archive/refs/tags/v1.19.1.tar.gz",
+      "sha256": "e629d2f3e500ffa5df6f1b1689161ab3dea3a82f66beec2b453a74b8d782f949",
+      "evidence": "Installed Homebrew osmium-tool 1.19.1_1 recipe and SPDX SBOM",
+      "archive_name": "osmium-tool-1.19.1.tar.gz",
+      "homebrew_revision": 1,
+      "status": "pinned",
+      "requires": [
+        "libosmium",
+        "protozero",
+        "boost",
+        "nlohmann-json"
+      ],
+      "build_recipe": {
+        "url": "https://raw.githubusercontent.com/Homebrew/homebrew-core/f22d65b3f4fa75f54d57b0fe2141f507e3c9c7b9/Formula/o/osmium-tool.rb",
+        "sha256": "4536674d4080ede6ea1a8b5955df892cde296d2931e4919e297bb8b80a1fefa2",
+        "verification": "Release coordinator fetched and hashed this exact historical upstream recipe; installed .brew recipe differs and is not used as the remote digest."
+      },
+      "name": "osmium-tool"
+    },
+    {
+      "version": "2.23.1",
+      "license": "BSL-1.0",
+      "url": "https://github.com/osmcode/libosmium/archive/refs/tags/v2.23.1.tar.gz",
+      "sha256": "eb47d8163396c73870dbf27819dcadda0c56f0191935c4f8659d1e61b261552f",
+      "evidence": "osmium --version reports libosmium 2.23.1; official Homebrew source metadata",
+      "archive_name": "libosmium-2.23.1.tar.gz",
+      "status": "pinned",
+      "name": "libosmium"
+    },
+    {
+      "version": "1.8.2",
+      "license": "BSD-2-Clause",
+      "url": "https://github.com/mapbox/protozero/archive/refs/tags/v1.8.2.tar.gz",
+      "sha256": "68d1df951b4d8397355c8fc9ffed40d9c06282a877fe847403feac6edcee3ef1",
+      "evidence": "Release coordinator fetched and verified the historical Homebrew recipe at f22d65b3f4fa75f54d57b0fe2141f507e3c9c7b9; source version and archive SHA-256 match.",
+      "archive_name": "protozero-1.8.2.tar.gz",
+      "status": "pinned",
+      "name": "protozero",
+      "build_recipe_url": "https://raw.githubusercontent.com/Homebrew/homebrew-core/f22d65b3f4fa75f54d57b0fe2141f507e3c9c7b9/Formula/p/protozero.rb"
+    },
+    {
+      "version": "1.92.0",
+      "license": "BSL-1.0",
+      "url": "https://github.com/boostorg/boost/releases/download/boost-1.92.0/boost-1.92.0-b2-nodocs.tar.xz",
+      "sha256": "ea7b982002cc9dfbe59b0b217b206f470dc75f3de0bb2973d844118934d82411",
+      "evidence": "ARM bundle inventory uses Boost 1.92.0. Intel runtime was cross-compiled from the same pinned Boost 1.92.0 source and verified with actual Intel Osmium; the incompatible Boost 1.90.0 bottle was rejected and is not distributed.",
+      "archive_name": "boost-1.92.0-b2-nodocs.tar.xz",
+      "status": "pinned",
+      "notices": [
+        "Retain LICENSE_1_0.txt verbatim, including permission and disclaimer.",
+        "Retain relevant source copyright notices. The BSL binary-only exception does not remove source-copy notice requirements."
+      ],
+      "name": "boost",
+      "architectures": [
+        "arm64",
+        "x86_64"
+      ]
+    },
+    {
+      "version": "2.0.3",
+      "license": "GPL-2.0-or-later",
+      "url": "https://files.pythonhosted.org/packages/47/c4/afb2fbf9df23e23e8de28b673e4625da6a1459ccd737deacc9db66e21dbc/pygarmin-2.0.3.tar.gz",
+      "sha256": "3db905e2397683b108ea6565053b8e8f02bc0279d8cbbbbbc2f963a58bf786ba",
+      "evidence": "Official PyPI 2.0.3 release metadata fetched and checked by release coordinator.",
+      "status": "pinned",
+      "discovery_url": "https://pypi.org/pypi/pygarmin/2.0.3/json",
+      "name": "pygarmin",
+      "archive_name": "pygarmin-2.0.3.tar.gz"
+    },
+    {
+      "version": "r4924",
+      "license": "GPL-2.0-only OR GPL-3.0-only",
+      "url": "https://www.mkgmap.org.uk/download/mkgmap-r4924-src.tar.gz",
+      "sha256": "713e7ab0795523332402ad6f3c90a6f976f24f6e39862e651d160e153a13c205",
+      "evidence": "Official mkgmap r4924 source archive, 1895527 bytes; SHA-256 verified by release coordinator.",
+      "status": "pinned",
+      "discovery_url": "https://www.mkgmap.org.uk/download/mkgmap.html",
+      "additional_scope": "Audit bundled protobuf-java-2.5.0.jar, fastutil-6.5.15-mkg.1b.jar and osmpbf-1.3.3.jar for their exact source and notice requirements.",
+      "name": "mkgmap",
+      "archive_name": "mkgmap-r4924-src.tar.gz",
+      "license_evidence": "The exact r4924 source archive main/Main.java and build.xml explicitly grant GPL version 2 or version 3. Preserve upstream license texts. The LGPL-3.0-or-later osmpbf library remains a separately replaceable jar."
+    },
+    {
+      "name": "nlohmann-json",
+      "version": "3.12.0",
+      "license": "MIT",
+      "url": "https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz",
+      "sha256": "4b92eb0c06d10683f7447ce9406cb97cd4b453be18d7279320f7b2f025c10187",
+      "archive_name": "nlohmann-json-3.12.0.tar.gz",
+      "evidence": "Release coordinator fetched and verified the historical Homebrew recipe at f22d65b3f4fa75f54d57b0fe2141f507e3c9c7b9; source version and archive SHA-256 match.",
+      "status": "pinned",
+      "build_recipe_url": "https://raw.githubusercontent.com/Homebrew/homebrew-core/f22d65b3f4fa75f54d57b0fe2141f507e3c9c7b9/Formula/n/nlohmann-json.rb",
+      "requires_patches": [
+        "nlohmann-json-backport-34868f9"
+      ]
+    },
+    {
+      "name": "nlohmann-json-backport-34868f9",
+      "version": "34868f90149de02432ea758a29227a6ad74f098c",
+      "kind": "patch",
+      "license": "MIT",
+      "url": "https://github.com/nlohmann/json/commit/34868f90149de02432ea758a29227a6ad74f098c.patch?full_index=1",
+      "sha256": "fb4db3640ce333b145b53acc64c78eb3011f57012dc4b9c6689d5d485d2434cd",
+      "archive_name": "nlohmann-json-34868f90149de02432ea758a29227a6ad74f098c.patch",
+      "applies_to": "nlohmann-json",
+      "status": "pinned",
+      "evidence": "Release coordinator verified the backport patch in the historical Homebrew nlohmann-json 3.12.0 recipe and its SHA-256."
+    },
+    {
+      "name": "fastutil",
+      "version": "6.5.15",
+      "license": "Apache-2.0 AND LicenseRef-CERN-Permissive",
+      "url": "https://repo.maven.apache.org/maven2/it/unimi/dsi/fastutil/6.5.15/fastutil-6.5.15-sources.jar",
+      "sha256": "55e504399003d28c089c892efa49fd0041f9e8667e4fce552816553dcac2865e",
+      "archive_name": "fastutil-6.5.15-sources.jar",
+      "status": "pinned",
+      "evidence": "Exact upstream version source fetched and SHA-256 verified; matching notices retained under packaging/notices.",
+      "license_note": "Sorting code retains the additional CERN permissive permission notice; exact text is in packaging/notices/fastutil-6.5.15-COPYRIGHTS.txt."
+    },
+    {
+      "name": "osmpbf",
+      "version": "1.3.3",
+      "license": "LGPL-3.0-or-later",
+      "url": "https://codeload.github.com/openstreetmap/OSM-binary/tar.gz/72cd8e5abc3fbb1a42d02a908cc835ed282ed083",
+      "sha256": "9a4b74e534f2521f73cce79061e79c8bc21308f6f8fa31ff9a20038de6ae981f",
+      "archive_name": "osmpbf-1.3.3-sources.tar.gz",
+      "status": "pinned",
+      "evidence": "Exact upstream version source fetched and SHA-256 verified; matching notices retained under packaging/notices."
+    },
+    {
+      "name": "protobuf",
+      "version": "2.5.0",
+      "license": "BSD-3-Clause",
+      "url": "https://codeload.github.com/protocolbuffers/protobuf/tar.gz/refs/tags/v2.5.0",
+      "sha256": "c2665a7aa2ac1a206e61b28e014486e3de59009ea2be2bde9182e0847f38b62f",
+      "archive_name": "protobuf-2.5.0-sources.tar.gz",
+      "status": "pinned",
+      "evidence": "Exact upstream version source fetched and SHA-256 verified; matching notices retained under packaging/notices."
+    },
+    {
+      "name": "lz4-intel",
+      "version": "1.10.0",
+      "license": "BSD-2-Clause",
+      "url": "https://github.com/lz4/lz4/archive/refs/tags/v1.10.0.tar.gz",
+      "sha256": "537512904744b35e232912055ccf8ec66d768639ff3abe5788d90d792ec5f48b",
+      "archive_name": "lz4-1.10.0.tar.gz",
+      "status": "pinned",
+      "architectures": [
+        "x86_64"
+      ],
+      "evidence": "Release coordinator reports direct Intel bottle inspection confirms LZ4 1.10.0 and verifies source URL/SHA-256.",
+      "notice_requirements": "Retain the LZ4 library BSD license and original copyright statements from the actual version; command-line GPL files in the complete source archive retain their own licenses."
+    },
+    {
+      "name": "geos",
+      "version": "3.14.1",
+      "license": "LGPL-2.1-only",
+      "url": "https://download.osgeo.org/geos/geos-3.14.1.tar.bz2",
+      "sha256": "3c20919cda9a505db07b5216baa980bacdaa0702da715b43f176fb07eff7e716",
+      "archive_name": "geos-3.14.1.tar.bz2",
+      "status": "pinned",
+      "architectures": [
+        "arm64",
+        "x86_64"
+      ],
+      "evidence": "Both final bundled Python interpreters report shapely.geos_version_string == 3.14.1. The official OSGeo source archive was fetched and SHA-256 verified. Bundled Shapely LICENSE_GEOS identifies LGPLv2.1.",
+      "notice_requirements": "Preserve Shapely LICENSE_GEOS, GEOS LGPLv2.1 text and source copyright notices; keep GEOS dylibs replaceable and permit debugging/relinking with a compatible modified library."
+    },
+    {
+      "name": "lz4-arm64",
+      "version": "1.11.1",
+      "license": "BSD-2-Clause",
+      "url": "https://github.com/lz4/lz4/archive/refs/tags/v1.11.1.tar.gz",
+      "sha256": "683fed08a844ad012196381e40badf80c0bbe4962959761416d41c9e67d77ec7",
+      "archive_name": "lz4-1.11.1.tar.gz",
+      "status": "pinned",
+      "architectures": [
+        "arm64"
+      ],
+      "evidence": "Actual ARM Osmium bundle inventory identifies Homebrew LZ4 1.11.1. Installed .brew/lz4.rb source URL and SHA-256 match the fetched official archive. Included as non-system linked dependency in the Osmium corresponding-source set."
+    }
+  ],
+  "blockers": [],
+  "observed_osmium_provenance": {
+    "bottle_formula_commit": "f22d65b3f4fa75f54d57b0fe2141f507e3c9c7b9",
+    "homebrew_pkg_version": "1.19.1_1",
+    "libosmium_reported_version": "2.23.1",
+    "actual_boost_version": "1.92.0",
+    "boost_version_1_91_verified": false,
+    "manifest_lz4_version": "1.11.1",
+    "receipt_runtime_versions": {
+      "boost": "1.92.0_1",
+      "lz4": "1.12.0",
+      "icu4c@79": "79.1"
+    },
+    "bottle_sbom_runtime_versions": {
+      "boost": "1.92.0",
+      "lz4": "1.10.0",
+      "icu4c@78": "78.3"
+    },
+    "intel_runtime_versions": {
+      "osmium-tool": "1.19.1",
+      "libosmium": "2.23.1",
+      "boost": "1.92.0",
+      "lz4": "1.10.0"
+    },
+    "rejected_intel_candidate": {
+      "component": "Boost",
+      "version": "1.90.0_1",
+      "reason": "Bottle ABI incompatible with Intel Osmium; not used or distributed. No corresponding-source download required for this rejected candidate."
+    }
+  },
+  "source_inputs_pinned": true,
+  "notices": [
+    {
+      "name": "boost-LICENSE_1_0.txt",
+      "version": "1.92.0",
+      "license": "BSL-1.0",
+      "url": "https://raw.githubusercontent.com/boostorg/boost/boost-1.92.0/LICENSE_1_0.txt",
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+      "archive_name": "boost-LICENSE_1_0.txt",
+      "local_path": "packaging/notices/boost-LICENSE_1_0.txt",
+      "install_in_app": true,
+      "include_in_sources_archive": true
+    },
+    {
+      "name": "protobuf-2.5.0-COPYING.txt",
+      "version": "2.5.0",
+      "license": "BSD-3-Clause",
+      "url": "https://raw.githubusercontent.com/protocolbuffers/protobuf/v2.5.0/COPYING.txt",
+      "sha256": "31c7505c31a1ea8557a5362cd69946dc9f5ee80fac8fa1d1b1531c08530497b0",
+      "archive_name": "protobuf-2.5.0-COPYING.txt",
+      "local_path": "packaging/notices/protobuf-2.5.0-COPYING.txt",
+      "install_in_app": true,
+      "include_in_sources_archive": true
+    },
+    {
+      "name": "osmpbf-1.3.3-LGPL-3.txt",
+      "version": "1.3.3",
+      "license": "LGPL-3.0-or-later",
+      "url": "https://raw.githubusercontent.com/openstreetmap/OSM-binary/72cd8e5abc3fbb1a42d02a908cc835ed282ed083/COPYING.osmpbf",
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+      "archive_name": "osmpbf-1.3.3-LGPL-3.txt",
+      "local_path": "packaging/notices/osmpbf-1.3.3-LGPL-3.txt",
+      "install_in_app": true,
+      "include_in_sources_archive": true
+    },
+    {
+      "name": "GPL-3.txt",
+      "version": "3",
+      "license": "GPL-3.0-only",
+      "url": "https://raw.githubusercontent.com/osmcode/osmium-tool/v1.19.1/LICENSE.txt",
+      "sha256": "416213203479e27015c32d9e8b30f80a287962a46750441b2223706cdd392116",
+      "archive_name": "GPL-3.txt",
+      "local_path": "packaging/notices/GPL-3.txt",
+      "install_in_app": true,
+      "include_in_sources_archive": true
+    },
+    {
+      "name": "fastutil-license",
+      "version": "6.5.15",
+      "license": "Apache-2.0",
+      "url": "https://repo.maven.apache.org/maven2/it/unimi/dsi/fastutil/6.5.15/fastutil-6.5.15-sources.jar",
+      "sha256": "55e504399003d28c089c892efa49fd0041f9e8667e4fce552816553dcac2865e",
+      "archive_member": "LICENSE-2.0",
+      "extracted_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "archive_name": "fastutil-6.5.15-APACHE-2.txt",
+      "local_path": "packaging/notices/fastutil-6.5.15-APACHE-2.txt",
+      "install_in_app": true,
+      "include_in_sources_archive": true
+    },
+    {
+      "name": "fastutil-copyrights",
+      "version": "6.5.15",
+      "license": "Apache-2.0 AND LicenseRef-CERN-Permissive",
+      "url": "https://repo.maven.apache.org/maven2/it/unimi/dsi/fastutil/6.5.15/fastutil-6.5.15-sources.jar",
+      "sha256": "55e504399003d28c089c892efa49fd0041f9e8667e4fce552816553dcac2865e",
+      "derived_from_archive": true,
+      "archive_name": "fastutil-6.5.15-COPYRIGHTS.txt",
+      "local_path": "packaging/notices/fastutil-6.5.15-COPYRIGHTS.txt",
+      "local_sha256": "7e370b6be7ef0bdc5a2712593a9b477d723bf1cee2c956626c16bfe89d8f68c2",
+      "install_in_app": true,
+      "include_in_sources_archive": true,
+      "retained_headers": "Deduplicated original source headers, including the complete CERN sorting-code permission and disclaimer."
+    },
+    {
+      "name": "osmpbf-copyright",
+      "version": "1.3.3",
+      "license": "LGPL-3.0-or-later",
+      "url": "https://codeload.github.com/openstreetmap/OSM-binary/tar.gz/72cd8e5abc3fbb1a42d02a908cc835ed282ed083",
+      "sha256": "9a4b74e534f2521f73cce79061e79c8bc21308f6f8fa31ff9a20038de6ae981f",
+      "archive_name": "osmpbf-1.3.3-COPYRIGHT.txt",
+      "local_path": "packaging/notices/osmpbf-1.3.3-COPYRIGHT.txt",
+      "local_sha256": "3aca60428461fadca4cdbc2c04f429c46c436eee26f2a0a5feb1acfc620cc9c6",
+      "install_in_app": true,
+      "include_in_sources_archive": true,
+      "derived_from_archive": true
+    },
+    {
+      "name": "geos-license",
+      "version": "3.14.1",
+      "license": "LGPL-2.1-only",
+      "url": "https://raw.githubusercontent.com/libgeos/geos/3.14.1/COPYING",
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+      "local_sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+      "archive_name": "GEOS-3.14.1-LGPL-2.1.txt",
+      "local_path": "packaging/notices/GEOS-3.14.1-LGPL-2.1.txt",
+      "install_in_app": true,
+      "include_in_sources_archive": true
+    }
+  ],
+  "mkgmap_library_audit": [
+    {
+      "name": "fastutil",
+      "binary_version": "6.5.15-mkg.1b",
+      "binary_path": "tools/mkgmap/lib/fastutil-6.5.15-mkg.1b.jar",
+      "embedded_license_notice": false,
+      "upstream_context": "https://www.mkgmap.org.uk/mkgmap/fastutil-mkgmap",
+      "findings": "The upstream Ivy descriptor for 6.5.15-mkg.1b explicitly states Apache-2.0. All 329 .class files in the shipped trimmed jar are byte-identical to their entries in the untrimmed official Maven 6.5.15 jar; no missing or changed classes. Every top-level shipped class maps to a source file in the pinned 6.5.15 sources jar. License and exact copyright statements are retained. CERN sorting-code permission and disclaimer retained in full with original source headers.",
+      "status": "resolved",
+      "binary_sha256": "0c750f3a0cff8d5c533d73795211ee5b7f828948f01769617f3c997833a80835",
+      "binary_verification_url": "https://ivy.mkgmap.org.uk/repo/it.unimi.dsi/fastutil/6.5.15-mkg.1b/jars/fastutil.jar",
+      "class_equivalence_upstream_sha256": "c33259d8c8c5ffdffd98c9f960ffe13f919499b856cc5c2fd4add9935c1fe603"
+    },
+    {
+      "name": "osmpbf",
+      "binary_version": "1.3.3",
+      "binary_path": "tools/mkgmap/lib/osmpbf-1.3.3.jar",
+      "embedded_license_notice": false,
+      "upstream_context": "https://github.com/openstreetmap/OSM-binary",
+      "findings": "Shipped jar is byte-identical to the official mkgmap Ivy crosby/osmpbf/1.3.3 artifact. Upstream GitHub v1.3.3 resolves to commit 72cd8e5abc3fbb1a42d02a908cc835ed282ed083; full source is pinned. That historical version licenses both its Java implementation and proto schemas LGPL-3.0-or-later. LGPL, GPL and original Scott A. Crosby copyright notices are retained.",
+      "status": "resolved",
+      "binary_sha256": "a329c9498c62fab7b23f6400c073e53f37d8b482101bc33918bf78ca27be647d",
+      "binary_verification_url": "https://ivy.mkgmap.org.uk/repo/crosby/osmpbf/1.3.3/jars/osmpbf.jar"
+    },
+    {
+      "name": "protobuf-java",
+      "binary_version": "2.5.0",
+      "binary_path": "tools/mkgmap/lib/protobuf-java-2.5.0.jar",
+      "embedded_license_notice": false,
+      "findings": "Exact 2.5.0 source is pinned, including protoc, descriptor schema, Java source and its build recipe. The official v2.5.0 COPYING.txt contains the Google 2008 copyright and BSD-3-Clause terms; retained verbatim. Official Maven 2.5.0 binary was fetched and verified byte-identical to the bundled jar.",
+      "status": "resolved",
+      "binary_sha256": "e0c1c64575c005601725e7c6a02cebf9e1285e888f756b2a1d73ffa8d725cc74",
+      "binary_verification_url": "https://repo.maven.apache.org/maven2/com/google/protobuf/protobuf-java/2.5.0/protobuf-java-2.5.0.jar"
+    }
+  ],
+  "distribution_ready_scope": "Source metadata and notice inputs are complete for the enumerated components. This does not certify an assembled artifact: release_gate checks, actual corresponding-source assembly, notices copied into the app, and binary validation remain mandatory.",
+  "native_runtime_audit": {
+    "scope": "Final Release-0.1.0-final bundled runtimes, read-only inspection; both arm64 and x86_64 Python interpreters executed with -B.",
+    "geos": {
+      "version": "3.14.1",
+      "source_entry": "geos",
+      "bundled_notice": "shapely-2.2.0.dist-info/licenses/LICENSE_GEOS",
+      "architectures": [
+        "arm64",
+        "x86_64"
+      ]
+    },
+    "pillow": {
+      "version": "13.0.0",
+      "sbom_file": "pillow-13.0.0.dist-info/sboms/pillow-13.0.0.cdx.json",
+      "actual_features": {
+        "raqm": false,
+        "fribidi": false,
+        "libimagequant": false
+      },
+      "binary_inventory": "PIL/.dylibs has no FriBiDi or libimagequant binary; generic SBOM includes these optional components but that alone does not establish inclusion.",
+      "harfbuzz": {
+        "version": "14.5.0",
+        "license": "MIT",
+        "present": true,
+        "evidence": "Pillow SBOM and _imagingft otool linkage to bundled libharfbuzz."
+      },
+      "raqm_source_license": "MIT; no runtime raqm support enabled.",
+      "retain_notices": "Preserve the complete original pillow-13.0.0.dist-info/licenses directory and all other wheel dist-info/licenses during packaging."
+    },
+    "cpython_readline": {
+      "backend": "editline",
+      "library": "/usr/lib/libedit.3.dylib",
+      "evidence": "Bundled readline.backend returns editline and __doc__ says libedit; otool confirms system libedit.",
+      "gnu_readline_bundled": false,
+      "gdbm_library_or_extension_found": false
+    },
+    "permissive_dependency_sources": "No extra blanket downloads for permissive Pillow libraries; retain their original wheel notices. GPL/LGPL or Osmium corresponding-source inputs above are specifically pinned."
+  }
+}

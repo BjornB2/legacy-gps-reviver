@@ -24,7 +24,11 @@ public enum L10n {
     }
     public static let resourceBundle: Bundle = {
         if let url=Bundle.main.resourceURL?.appendingPathComponent("LegacyGPSReviver_LegacyGPSReviverKit.bundle"),let bundle=Bundle(url:url) {return bundle}
+        #if DEBUG
         return Bundle.module
+        #else
+        return Bundle.main
+        #endif
     }()
     private static let bundles: [String:Bundle] = Dictionary(uniqueKeysWithValues:supported.compactMap { code in
         guard let path=resourceBundle.path(forResource:code,ofType:"lproj"),let bundle=Bundle(path:path) else{return nil}

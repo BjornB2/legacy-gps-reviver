@@ -309,3 +309,20 @@ and all 27 unit tests passed in the background; no UI activation or restart.
 The current CLT's native SwiftPM engine emits its own deprecation warning;
 the Swift sources build without source warnings. Swift Testing needs the
 plugin-discovery workaround in scripts/test.sh on this toolchain.
+
+
+## Standalone Universal 2 release validation
+
+The standalone 0.1.0 candidate bundles CPython, Java, native Osmium and Python
+packages for arm64 and x86_64. Both architecture-specific candidates and the
+merged app pass native-file architecture/load-path checks, import/version checks,
+actual offline synthetic OSM → PBF → worker → mkgmap → IMG builds and packaged
+five-language resource checks. Intel execution was exercised under Rosetta;
+physical Intel hardware testing remains outstanding. The DMG was mounted
+read-only without Finder and its app passed the same offline arm64 check.
+Developer-private build paths and Homebrew installation receipts are excluded.
+The app is ad-hoc signed, with unsigned distribution explicitly chosen by the
+maintainer; it is not Developer ID signed or notarized. The release includes
+checksums and complete corresponding sources for copyleft components, with
+runtime notices retained. No real GPS transfer or personal map was used in
+release packaging. Existing eMap hardware verification above remains separate.

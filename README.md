@@ -5,7 +5,7 @@
 A native macOS map builder, uploader and map-history manager. Give an old GPS
 current OpenStreetMap data instead of leaving useful hardware in a drawer.
 
-Early development release. The name is provisional. Independent project;
+Early development release. Downloadable builds are provided through GitHub Releases. Independent project;
 not affiliated with, endorsed by or sponsored by Garmin.
 
 ![The native macOS app with a real built OpenStreetMap preview of central Lisbon](website/assets/compose.png)
@@ -65,6 +65,21 @@ not a raw dump of unused card space; it does not include settings or waypoints.
 *Real local demo builds at Compact, Standard and Fine detail. These maps have not
 been sent to a GPS; transfer and verification remain separate steps.*
 
+## Download and install
+
+Get the Universal 2 `.dmg` or `.zip` from [GitHub Releases](https://github.com/BjornB2/legacy-gps-reviver/releases).
+It includes Python, Java, Osmium and the map compiler for Apple Silicon and Intel.
+Users do **not** need Homebrew or a development environment. macOS 26 or later is required.
+
+1. Open the disk image and drag **Legacy GPS Reviver** to **Applications**.
+2. Open the app once. This early release is ad-hoc signed, without a verified
+   Developer ID, and is **not notarized**.
+3. If macOS blocks it, open **System Settings → Privacy & Security → Open Anyway**
+   for Legacy GPS Reviver, then confirm. See [Apple's instructions](https://support.apple.com/en-us/102445).
+
+Checksums and corresponding third-party sources accompany each release.
+The USB-to-serial adapter can still need its manufacturer's macOS driver.
+
 ## Build on either Mac architecture
 
 Requirements: macOS 26+, Swift 6.2+ command line tools, Python 3.14, Java 17 and Osmium Tool.
@@ -86,12 +101,12 @@ the result. `--install` additionally copies the app to `~/Applications`;
 without that flag, nothing is installed into Applications.
 For optimized builds add `--release`.
 
-**This is currently a source/developer distribution.** The app contains the worker
-and compiler, but uses the build machine's `.venv` and a host-native Java installation.
-Keep the source folder in place. A drag-and-drop app for arbitrary other Macs
-still needs relocatable Python and Java runtimes for both architectures, plus
-Developer ID signing/notarization. Do not distribute this developer `.app` as a
-self-contained release. Intel execution needs testing on Intel hardware.
+The developer build above uses its local `.venv` and host tools. Keep that source
+folder in place. Distributed release packages instead bundle architecture-specific
+runtimes inside the app. See [release packaging](docs/RELEASING.md) for the separate
+portable build, validation and publication process. Intel execution is checked
+under Rosetta during local packaging; additional physical Intel hardware testing
+remains welcome.
 
 ## Serial connection
 

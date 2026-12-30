@@ -16,6 +16,7 @@ from shapely.geometry import shape,box
 from shapely.ops import unary_union
 from geometry import world_parts
 from sources import merge_osm
+from runtime_paths import bundled_tool
 
 INDEX_URL='https://download.geofabrik.de/index-v1.json'
 TAG_FILTERS={
@@ -32,7 +33,7 @@ TAG_FILTERS={
 
 
 def osmium_path(config):
-    for value in (config.get('osmium'),os.environ.get('OSMIUM_BIN'),shutil.which('osmium'),
+    for value in (bundled_tool('osmium'),config.get('osmium'),os.environ.get('OSMIUM_BIN'),shutil.which('osmium'),
                   '/opt/homebrew/bin/osmium','/usr/local/bin/osmium'):
         if value and Path(value).is_file():return str(value)
     raise ValueError('Lokale kaartverwerking ontbreekt. Installeer osmium-tool volgens de README.')
