@@ -1,0 +1,31 @@
+name: Checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: PBF extraction tool
+        run: brew install osmium-tool
+      - name: Python dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r backend/requirements-lock.txt
+      - name: Geometry, snapshots, transport and Swift tests
+        run: ./scripts/test.sh
+      - name: Native executable
+        run: swift build --build-system native
+      # No public map downloads, serial devices, signing secrets or personal maps
+      # are needed for these tests. Full app packaging is done by build.sh.

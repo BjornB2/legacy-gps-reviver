@@ -1,0 +1,13 @@
+.build/
+.venv/
+build/
+snapshots/
+__pycache__/
+.DS_Store
+tools/mkgmap/
+*.osm
+*.pbf
+history/
+cache/
+Runtime.json
+*.log
