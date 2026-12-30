@@ -1,0 +1,18 @@
+# Image provenance
+
+- `compose.png` and `history.png`: genuine macOS app window captures made from
+  isolated, actual local builds of a small public area of central Lisbon,
+  Portugal. Captured only the demo window, with explicit permission for foreground
+  capture. No current-location service, user's normal history or GPS connection.
+  The map preview comes from the actual clipped compiler input. The history
+  sizes are real; no device transfer or verification is claimed for these demos.
+  Apple map attribution remains visible; OSM data © OpenStreetMap contributors,
+  ODbL. These images are app screenshots, not generated interface mockups.
+- `emap-box.png`: AI-assisted photo retouch of the original eMap retail-box
+  photograph supplied by the maintainer. Perspective, lighting and surroundings
+  were improved; the barcode sticker was removed. It is not a photograph of the
+  app running on a GPS. Original product packaging and trademarks remain the
+  property of their respective owners; the code license does not relicense them.
+
+No outside product photograph was republished. Source photo metadata, personal
+paths, serial-device identifiers and runtime map files are not included.

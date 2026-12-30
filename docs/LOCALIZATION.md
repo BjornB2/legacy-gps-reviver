@@ -18,9 +18,11 @@ the app. Tests cover catalog completeness, placeholder integrity and language
 fallback. `REVIVER_LOCALIZATION_CHECK=1` checks packaged resources without a
 window, GPS access or location request; use a separate `REVIVER_STORE` directory.
 
-Public screenshots must use `/tmp/reviver-public-demo`, English and the Lisbon
-fixture. The offscreen `REVIVER_PUBLIC_DEMO` render does not activate or order
-windows and cannot read the normal app store. Its MapKit/SwiftUI bitmap output
-currently has missing layer-backed content and **is not suitable for publication**.
-No screenshot from that render is committed. A reliable background compositor
-capture remains necessary before adding public app images.
+Public screenshots use `/tmp/reviver-public-demo`, English and the Lisbon
+fixture. `REVIVER_PUBLIC_DEMO=/path/compose.png` captures the real app and history;
+`REVIVER_DEMO_FOREGROUND=1` is an explicit requirement, because MapKit needs the
+normal app event loop and a visible window to render reliably. No desktop capture
+is performed: screencapture targets only the dedicated demo window ID. The demo
+requires actual local builds with Lisbon-only geometry and no GPS transfer state.
+It never requests location or connects to GPS hardware. Run foreground capture
+only after the user permits focus changes. Public assets retain map attribution.

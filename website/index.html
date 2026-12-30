@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f3">
+  <meta name="description" content="Build new OpenStreetMap maps for a legacy Garmin GPS on your Mac. An independent open-source project, physically tested with the Garmin eMap.">
+  <title>Legacy GPS Reviver — New maps for an old GPS</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header shell">
+    <a class="wordmark" href="#" aria-label="Legacy GPS Reviver home"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="m4 8 8-3 8 3 8-3v20l-8 3-8-3-8 3V8Z"/><path d="M12 5v20M20 8v20M7 17l5-3 8 5 5-6"/></svg><span>Legacy GPS Reviver</span></a>
+    <nav aria-label="Main navigation"><a href="#workflow">How it works</a><a href="#compatibility">Compatibility</a><a href="#get-started">Get started <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main id="main">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy"><h1 id="hero-title">A new chapter<br>for your old GPS.</h1><div class="hero-intro"><p>Choose an area. Build a map from current OpenStreetMap data. Send it to your legacy Garmin GPS, right from your Mac.</p><div class="actions"><a class="button primary" href="#get-started">Build from source <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></a><a class="text-link repository-link" href="https://github.com/BjornB2/legacy-gps-reviver">View on GitHub <span aria-hidden="true">↗</span></a></div><p class="availability">Native macOS app · Open source · Early development release</p></div></div>
+      <figure class="hero-figure"><a class="image-link" href="assets/compose.png" aria-label="Open the full-size app screenshot"><img src="assets/compose.png" width="2880" height="1984" alt="Legacy GPS Reviver on macOS, with a selected area of Lisbon and a preview of the built map." fetchpriority="high"></a><figcaption><span>A place worth exploring again.</span><span>Actual app · Lisbon, Portugal</span></figcaption></figure>
+    </section>
+    <section class="workflow shell" id="workflow" aria-labelledby="workflow-title">
+      <div class="section-opening"><h2 id="workflow-title">Keep the hardware.<br>Change the map.</h2><p>A familiar Mac workspace for a very particular job: putting useful, current map data on an older GPS.</p></div>
+      <div class="workflow-list">
+        <article><h3>Your area,<br> your detail.</h3><div><p>Draw a rectangle, circle or straight-edged polygon. Drag its boundary to get the fit right, then choose the information you want to carry.</p><p class="detail">Roads and place names start on. Paths, buildings, water features and other points of interest are your choice.</p></div></article>
+        <article><h3>Build.<br> Inspect. Send.</h3><div><p>Use worldwide OpenStreetMap extracts, saved locally for reuse. After building, inspect the map-content preview and exact compiled size before sending.</p><p class="detail">The preview helps you check the content; it is not an emulator of the Garmin screen.</p></div></article>
+        <article><h3>Keep a<br> way back.</h3><div><p>Every built map keeps its area, settings and source information. Back up the existing supplementary maps, or return to an earlier version from history.</p><p class="detail">Writing and verification are separate steps. Restart the GPS, then read the files back to check them.</p></div></article>
+      </div>
+    </section>
+    <section class="history-section" aria-labelledby="history-title"><div class="shell history-layout"><div class="history-copy"><h2 id="history-title">A little history<br>goes a long way.</h2><p>The map you made last summer. The smaller version that fits. The backup you saved before trying something new.</p><p>Keep them together, with the settings that made them.</p></div><figure><a class="image-link" href="assets/history.png" aria-label="Open the full-size map history screenshot"><img src="assets/history.png" width="2880" height="1984" alt="The app’s map history, showing real saved Lisbon map versions, their settings and ready-to-transfer status." loading="lazy"></a><figcaption>Saved versions, ready for another trip.</figcaption></figure></div></section>
+    <section class="heritage shell" aria-labelledby="heritage-title"><figure><img src="assets/emap-box.png" width="1448" height="1086" alt="Original Garmin eMap retail box, with the eMap device and accessories printed on the packaging." loading="lazy"><figcaption>Original eMap packaging · Photo retouched from the maintainer’s photograph.</figcaption></figure><div><h2 id="heritage-title">Made for the<br>GPS you kept.</h2><p>Maybe it has been sitting in a drawer. Maybe it still comes along. An older GPS can be worth keeping—and having a way to make new maps is a good reason to pick it up again.</p><p class="detail">The eMap is where this project started. Support for more devices begins with careful testing, not a promise on a box.</p></div></section>
+    <section class="compatibility shell" id="compatibility" aria-labelledby="compatibility-title"><div class="section-opening"><h2 id="compatibility-title">Old GPS.<br>Clear expectations.</h2><p>This is a working open-source project, with a deliberately specific starting point.</p></div><dl class="specifications"><div><dt>Physically tested</dt><dd>Garmin eMap · firmware 2.90 · 8 MB supplementary data card. Map transfer, used-map backup and restore have been tested.</dd></div><div><dt>Other serial devices</dt><dd>Discovery may recognize other Garmin models. Writing stays disabled until a device profile is implemented and tested.</dd></div><div><dt>Your Mac</dt><dd>macOS 26 or later. Universal 2 Swift executable for Apple Silicon and Intel; Intel execution still needs hardware testing.</dd></div><div><dt>Your map data</dt><dd>Worldwide OpenStreetMap coverage varies by region. Optional water layers are supplementary information, not an official nautical chart.</dd></div></dl><p class="compatibility-note">Only supplementary maps are written. Firmware and the internal basemap stay untouched. A full 8 MB transfer and recovery after cable or power loss have not yet been tested.</p></section>
+    <section class="connection shell" aria-labelledby="connection-title">
+      <div class="section-opening"><h2 id="connection-title">Connect the old<br>to the new.</h2><p>You can build and browse maps without a GPS connected. When you are ready to send one, you will need a serial connection.</p></div>
+      <ol class="connection-chain" aria-label="Connection from your Mac to the GPS">
+        <li><strong>Your Mac</strong><span>USB-C or USB-A</span></li>
+        <li><strong>USB-to-RS-232 adapter</strong><span>DB9 serial connector</span></li>
+        <li><strong>Original Garmin cable</strong><span>The GPS’s serial interface cable</span></li>
+        <li><strong>Your GPS</strong><span>Powered on</span></li>
+      </ol>
+      <div class="connection-notes"><p>Choose an <strong>RS-232 adapter, not a TTL UART adapter</strong>. Check the manufacturer’s macOS version and Apple Silicon or Intel compatibility; some adapters need a driver. A Mac without USB-A may also need a USB-C hub or adapter.</p><p>On the eMap, set <strong>Interface to GARMIN</strong>, rather than NMEA. In the app’s <strong>GPS Device</strong> view, choose the detected <code>/dev/cu.*</code> port and select <strong>Read Device Information</strong> before transferring a map.</p></div>
+    </section>
+    <section class="get-started shell" id="get-started" aria-labelledby="start-title"><div><h2 id="start-title">Ready to take it<br>out of the drawer?</h2><p>Start with the source, the build instructions and a backup of your current maps.</p></div><div class="start-actions"><a class="button primary" href="https://github.com/BjornB2/legacy-gps-reviver#build-on-either-mac-architecture">Read the build guide <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 10h12m-5-5 5 5-5 5"/></svg></a><a class="text-link repository-link" href="https://github.com/BjornB2/legacy-gps-reviver">Explore the project on GitHub <span aria-hidden="true">↗</span></a><p class="availability">Source/developer release. Requires Python, Java and Osmium.<br>A self-contained, signed download is not available yet.</p></div></section>
+  </main>
+  <footer class="site-footer shell"><div><a class="footer-name" href="#">Legacy GPS Reviver</a><p>New maps for legacy Garmin GPS devices.</p><p>Independent project. Not affiliated with or endorsed by Garmin.</p></div><div class="footer-meta"><p><a href="https://github.com/BjornB2/legacy-gps-reviver/blob/main/LICENSE">GPL-2.0-or-later</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a></p><p>App languages: English, Nederlands, Français, Deutsch, Español.</p><p class="preview-label">Website design preview · not published</p></div></footer>
+</body>
+</html>

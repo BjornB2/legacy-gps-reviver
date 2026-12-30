@@ -8,6 +8,14 @@ current OpenStreetMap data instead of leaving useful hardware in a drawer.
 Early development release. The name is provisional. Independent project;
 not affiliated with, endorsed by or sponsored by Garmin.
 
+![The native macOS app with a real built OpenStreetMap preview of central Lisbon](website/assets/compose.png)
+
+*Actual app capture using an isolated Lisbon demo. No current-location marker or
+personal map history. The inset preview shows the built map content; GPS display
+may differ.*
+
+[View the graphical website proposal](docs/website-preview.png) · [Serial connection](#serial-connection)
+
 ## Features
 
 - Native SwiftUI/AppKit interface with MapKit preview and worldwide place search.
@@ -27,14 +35,14 @@ not affiliated with, endorsed by or sponsored by Garmin.
 - Universal 2 Swift executable: arm64 and x86_64 in one `.app`.
 
 The Apple background is an orientation map. After a successful build, a local
-vector preview automatically covers the selected shape; **Kaartvoorbeeld**
+vector preview automatically covers the selected shape; **Map Preview**
 switches it off/on. It uses the actual clipped compiler input and generated
 style rules, with illustrative resolution quantization and labels. It does not
 decode the IMG or emulate Garmin's exact simplification, symbols or text layout.
 Changing the selection/options hides a stale preview until another build.
 Older maps and imported backups without preview data can be rebuilt to add one.
 Only OSM vector data is exported. The optional water layers are not an official nautical chart and
-does not provide assured bathymetry, clearances or complete navigation aids.
+do not provide assured bathymetry, clearances or complete navigation aids.
 
 ## Device support
 
@@ -51,6 +59,11 @@ loss have not been tested. There is no automatic upload resume.
 Only supplementary map region 10 is written. Firmware and the internal basemap
 are never written. Backup means all files in the active supplementary map set,
 not a raw dump of unused card space; it does not include settings or waypoints.
+
+![Saved Lisbon demo map versions with their real compiled sizes in Map History](website/assets/history.png)
+
+*Real local demo builds at Compact, Standard and Fine detail. These maps have not
+been sent to a GPS; transfer and verification remain separate steps.*
 
 ## Build on either Mac architecture
 
@@ -80,13 +93,33 @@ still needs relocatable Python and Java runtimes for both architectures, plus
 Developer ID signing/notarization. Do not distribute this developer `.app` as a
 self-contained release. Intel execution needs testing on Intel hardware.
 
+## Serial connection
+
+You need the original Garmin serial interface cable **and a USB-to-RS-232 adapter**:
+
+**Mac (USB-C / USB-A) → USB-to-RS-232 adapter (DB9) → Garmin serial cable → GPS**
+
+Use a real RS-232 adapter, not a TTL UART cable. Choose one with a macOS driver
+compatible with your macOS version and Mac architecture; driver requirements
+depend on the adapter manufacturer. A Mac with only USB-C may also need a
+USB-C-to-USB-A adapter or hub. The app does not install adapter drivers.
+
+1. Connect the adapter, original cable and powered-on GPS.
+2. On the eMap, set its serial interface to **GARMIN**, rather than NMEA.
+3. In **GPS Device**, select the detected `/dev/cu.*` port and read device info.
+4. If the port is missing, check the adapter connection and its manufacturer's
+   macOS driver instructions. Close other software using the same port.
+
+No GPS connection is required to select areas, build maps or browse map history.
+Sending a map replaces the supplementary detail-map set; make a backup first.
+
 ## Use
 
 1. Find a place, choose a shape and draw the area. For polygons, click vertices
-   and double-click or choose **Sluit veelhoek**. Drag an existing vertex to adjust it.
-2. Choose detail and information switches under **Land** and **Water**. Buildings require **Fijn**.
+   and double-click or choose **Close Polygon**. Drag an existing vertex to adjust it.
+2. Choose detail and information switches under **Land** and **Water**. Buildings require **Fine**.
 3. Build the map. Actual compiled size appears afterward; oversize maps are refused.
-4. Open **GPS-apparaat**, choose the USB serial port and read device info. The
+4. Open **GPS Device**, choose the USB serial port and read device info. The
    device's serial interface must be set to **GARMIN**, not NMEA.
 5. Make a backup if you do not already have the current map locally.
 6. Send a built/history map; confirm replacement of the supplementary map set.
@@ -104,7 +137,7 @@ again after restarting. Serial transfers of several megabytes take minutes.
 ⌘N creates a map; ⇧⌘B builds; ⇧⌘H opens history; ⇧⌘D opens the GPS page;
 ⌃⌘I toggles the inspector. Standard macOS Settings uses ⌘,.
 
-**Automatisch downloaden** is enabled for new maps. You do not need an extract.
+**Automatic Download** is enabled for new maps. You do not need an extract.
 Turn it off only to select a local OSM file. The size estimate changes with the
 area, detail and selected information without downloading or building. It is an
 indicative range, not a capacity guarantee; only the compiled size is exact.
@@ -121,7 +154,7 @@ Escape cancels an active edit. Editing is disabled while an operation is busy.
 
 ## Worldwide sources
 
-The default is **Lokaal regionaal extract**. The app uses Geofabrik's worldwide
+The default is **Local Regional Extract**. The app uses Geofabrik's worldwide
 region catalog to select the smallest covering dataset, or complete smaller
 subregions where that reduces the download. PBF files are downloaded once into
 `extracts/`, checked with Osmium and reused. Interrupted downloads use Range /
@@ -133,7 +166,7 @@ Osmium's smart extraction keeps complete ways and multipolygon members; category
 filtering happens locally. The existing exact clip then cuts vectors to the
 rectangle, circle or polygon. Selection cuts are cached independently of detail
 and POI filters. Source regions, URLs, modification dates and SHA-256 values are
-saved with each map. **Extract bijwerken** refreshes source data explicitly;
+saved with each map. **Update extract** refreshes source data explicitly;
 leave it off to reuse the saved datasets without another network request.
 
 A manually selected `.osm.pbf` works directly, as do `.osm` / `.xml` extracts.
@@ -144,7 +177,7 @@ choice, rather than silently dropping part of the selection. Extract cache
 preparation is locked so multiple app/CLI instances cannot overwrite each other's
 partial datasets or selection files.
 
-**Online per gebied** retains the optional Overpass route (maximum 2,500 km²),
+**Online by Area** retains the optional Overpass route (maximum 2,500 km²),
 with a bounded OSM API fallback for very small selections. Public services can
 refuse or throttle requests. This mode requests only selected category filters
 and descendant geometry, with a 120-second query budget and 512 MiB server
@@ -166,13 +199,13 @@ countdown; Stop remains available. At most three attempts are made; longer
 server delays pause with a clear message. Cooldown survives app restart in
 `~/Library/Caches/LegacyGPSReviver/download-queue/`. The app does not switch
 providers when rate limited. Completed tiles survive interruption, including
-when **Opnieuw downloaden** was enabled. `REVIVER_RATE_DIR` isolates queue state
+when **Download Again** was enabled. `REVIVER_RATE_DIR` isolates queue state
 for mocked tests; unit tests do not send live map requests.
 
 The Overpass endpoint is configurable, including a self-hosted instance.
 Use a private service/extract pipeline before distributing at scale:
 [Overpass usage guidance](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html).
-Downloads are cached; choose **Opnieuw downloaden** to fetch again.
+Downloads are cached; choose **Download Again** to fetch again.
 Data coverage varies. Missing relation members are not fabricated; incomplete
 multipolygons from bounding-box APIs are skipped. Prefer complete local extracts.
 Polar areas above 89° and selections spanning more than half the globe are
@@ -192,7 +225,7 @@ local extraction keeps the selected geometry on the Mac. Only the optional
 Overpass mode sends selected bounding boxes to its configured service.
 No analytics, account or cloud sync is included.
 
-**Mijn locatie** (crosshair on the map above the zoom controls, ⇧⌘L) requests one macOS
+**My Location** (crosshair on the map above the zoom controls, ⇧⌘L) requests one macOS
 location fix and centers the map. Authorization is requested only after this
 explicit action: no location manager or location tracking starts on launch.
 The fix stays in memory and does not change the selected area. The marker is
@@ -204,7 +237,7 @@ For isolated tests set `REVIVER_STORE=/tmp/reviver-test`.
 `REVIVER_PYTHON=/path/to/python` overrides the build's interpreter location.
 For an explicit read-only connection at launch, set
 `REVIVER_CONNECT_PORT=/dev/cu.your-port`; ordinary launches wait for the user
-to choose **Lees apparaatinfo**.
+to choose **Read Device Information**.
 
 ## Development
 

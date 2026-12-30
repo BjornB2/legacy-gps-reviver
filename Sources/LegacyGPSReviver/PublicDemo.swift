@@ -4,30 +4,59 @@ import SwiftUI
 import MapKit
 import LegacyGPSReviverKit
 
-/// Renders only an isolated public demo. Never orders a window on screen.
+/// Captures only an isolated public demo window; never captures the desktop.
+/// Foreground capture is explicitly enabled by the invoking environment.
+private final class PublicDemoWindow:NSWindow {
+    override func constrainFrameRect(_ frameRect:NSRect,to screen:NSScreen?)->NSRect {frameRect}
+}
+
 enum PublicDemo {
     static func run(path:String) throws {
         guard ProcessInfo.processInfo.environment["REVIVER_STORE"] == "/tmp/reviver-public-demo",
               ProcessInfo.processInfo.environment["REVIVER_LANGUAGE"] == "en" else {
             throw AppFailure.message("Public demo requires isolated storage and English")
         }
-        NSApplication.shared.setActivationPolicy(.prohibited)
-        let model=AppModel();model.loaded=true;model.name="Lisbon demo"
-        model.ownLocation=nil;model.device=nil;model.history=[];model.ports=[]
-        model.selection.draw(from:GeoPoint(-9.18,38.69),to:GeoPoint(-9.10,38.75))
-        model.mapTarget=MKCoordinateRegion(center:.init(latitude:38.72,longitude:-9.14),latitudinalMeters:10500,longitudinalMeters:12500)
-        let view=NSHostingView(rootView:ContentView(model:model).environment(\.locale,L10n.locale).preferredColorScheme(.light))
-        let window=NSWindow(contentRect:NSRect(x:-10000,y:-10000,width:1440,height:940),styleMask:[.titled,.resizable],backing:.buffered,defer:false)
-        window.isReleasedWhenClosed=false;window.contentView=view
-        view.frame=NSRect(x:0,y:0,width:1440,height:940)
-        let end=Date().addingTimeInterval(12)
-        while Date()<end {RunLoop.main.run(until:Date().addingTimeInterval(0.1))}
-        view.layoutSubtreeIfNeeded()
-        guard !window.isVisible, model.ownLocation == nil, model.history.isEmpty else {throw AppFailure.message("Demo privacy gate failed")}
-        guard let bitmap=view.bitmapImageRepForCachingDisplay(in:view.bounds) else {throw AppFailure.message("No offscreen bitmap")}
-        view.cacheDisplay(in:view.bounds,to:bitmap)
-        guard let data=bitmap.representation(using:.png,properties:[:]) else {throw AppFailure.message("No PNG")}
-        try data.write(to:URL(fileURLWithPath:path))
-        print("PUBLIC DEMO rendered offscreen")
+        guard ProcessInfo.processInfo.environment["REVIVER_DEMO_FOREGROUND"] == "1" else {throw AppFailure.message("Foreground demo capture must be explicitly enabled")}
+        NSApplication.shared.setActivationPolicy(.regular)
+        Task { @MainActor in
+            do {try await render(path:path);exit(0)}
+            catch {fputs("PUBLIC DEMO FAIL: \(error)\n",stderr);exit(1)}
+        }
+        NSApplication.shared.run()
+    }
+    private static func render(path:String) async throws {
+        try await Task.sleep(for:.milliseconds(200))
+        let root=URL(fileURLWithPath:"/tmp/reviver-public-demo")
+        let history=try JSONDecoder().decode([HistoryItem].self,from:Data(contentsOf:root.appendingPathComponent("public-history.json")))
+        guard !history.isEmpty,history.allSatisfy({$0.name.hasPrefix("Lisbon") && URL(fileURLWithPath:$0.path).resolvingSymlinksInPath().path.hasPrefix(root.resolvingSymlinksInPath().path+"/history/") && $0.state == "built" && $0.config?.geometry.allSatisfy({$0.count==2 && (-9.16 ... -9.13).contains($0[0]) && (38.70 ... 38.73).contains($0[1])}) == true}) else {throw AppFailure.message("Demo fixture privacy check failed")}
+        let model=AppModel();model.loaded=true;model.history=history;model.selectedID=history.first!.id
+        model.ownLocation=nil;model.device=nil;model.ports=[];model.showInspector=true
+        guard let config=history.first!.config else {throw AppFailure.message("Missing public map recipe")}
+        model.apply(config);model.previewID=history.first!.id
+        model.mapPreview=try JSONDecoder().decode(MapPreview.self,from:Data(contentsOf:URL(fileURLWithPath:history.first!.path).appendingPathComponent("preview.json")))
+        model.focusSelection();model.status="Kaart gebouwd en bewaard in de geschiedenis."
+        let controller=NSHostingController(rootView:ContentView(model:model).environment(\.locale,L10n.locale).environment(\.controlActiveState,.active).preferredColorScheme(.light))
+        let window=PublicDemoWindow(contentRect:NSRect(x:40,y:40,width:1440,height:940),styleMask:[.titled,.resizable],backing:.buffered,defer:false)
+        window.isReleasedWhenClosed=false;window.contentViewController=controller
+        window.title=T(model.page.title)
+        window.setFrameOrigin(NSPoint(x:40,y:40))
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps:true)
+        window.setContentSize(NSSize(width:1440,height:940))
+        try await Task.sleep(for:.seconds(20))
+        controller.view.layoutSubtreeIfNeeded()
+        guard model.ownLocation == nil, model.history.allSatisfy({$0.name.hasPrefix("Lisbon")}) else {throw AppFailure.message("Demo privacy gate failed")}
+        func capture(_ destination:String) throws {
+            let process=Process();process.executableURL=URL(fileURLWithPath:"/usr/sbin/screencapture")
+            process.arguments=["-x","-o","-l",String(window.windowNumber),destination]
+            try process.run();process.waitUntilExit()
+            guard process.terminationStatus==0 else {throw AppFailure.message("Demo window capture failed")}
+        }
+        try capture(path)
+        model.page = .history
+        try await Task.sleep(for:.seconds(2))
+        try capture(URL(fileURLWithPath:path).deletingLastPathComponent().appendingPathComponent("history.png").path)
+        window.orderOut(nil)
+        print("PUBLIC DEMO captured in background")
     }
 }
