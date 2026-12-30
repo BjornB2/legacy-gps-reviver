@@ -13,3 +13,12 @@
 .heritage{display:grid;grid-template-columns:1fr .85fr;gap:85px;align-items:center;padding-top:104px}.heritage img{aspect-ratio:4/3;object-fit:contain;background:#e8e5e0;border-radius:5px}.heritage figcaption{font-size:11px;line-height:1.6;color:var(--muted);margin-top:13px;max-width:60ch}.heritage h2{margin-bottom:25px}.heritage>div>p{max-width:40ch;color:var(--muted)}.heritage .detail{font-size:14px}
 @media(max-width:1000px){.heritage{gap:45px}}
 @media(max-width:680px){.heritage{grid-template-columns:1fr;gap:29px;padding-top:57px}.heritage h2{margin-bottom:20px}.heritage>div>p{font-size:16px}.heritage .detail{font-size:13px}.heritage figcaption{font-size:10px}}
+
+/* Hardware leads the introduction; genuine app screenshots follow below. */
+.hero-copy{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr);align-items:center;gap:64px}
+.hero-lead h1{max-width:760px}.hero-lead .hero-intro{margin-top:27px}.hero-lead .hero-intro>p:first-child{max-width:43ch}
+.hero-device{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.hero-device img{width:auto;max-width:100%;height:460px;object-fit:contain}
+.hero-device figcaption{font-size:11px;line-height:1.6;color:var(--muted);text-align:center;margin-top:12px}
+@media(max-width:1000px){.hero-copy{gap:34px;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}.hero-device img{height:390px}}
+@media(max-width:680px){.hero-copy{grid-template-columns:1fr;gap:30px}.hero-lead .hero-intro{margin-top:25px}.hero-device img{height:310px}.hero-device figcaption{font-size:10px;margin-top:6px}.hero-figure{margin-top:34px}}

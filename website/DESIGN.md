@@ -10,9 +10,13 @@ A static English presentation for Legacy GPS Reviver. The visual direction is pi
 
 **STORY:** Recognize the purpose, see the map-building workspace, understand the three-step workflow and map history, then check exact device and distribution limitations before opening the source build guide.
 
-**FIRST VIEWPORT:** Full product name in a restrained header; the large “A new chapter for your old GPS” headline beside a short introduction and source action. A wide, unmodified app screenshot follows immediately. On mobile the introduction follows the headline, then the real full screenshot remains visible without cropping essential app content.
+**FIRST VIEWPORT:** Full product name in the navigation header. The large
+“A new chapter for your old GPS” headline, introduction and actions sit beside
+an isolated blue eMap product illustration. The genuine app screenshot follows
+immediately below. On mobile, text, device and app image stack in that order.
+The illustration is visibly identified as AI-assisted and is not on-device proof.
 
-**FORM:** `seed: none (pinned)` — “rustige lichte editoriale cartografische stijl met echt appbeeld als hero, sterke productnaam, headline A new chapter for your old GPS; geen cardgrid, geen gradients/hero metrics.” The earlier context launcher failed; it was not rerun. No external fonts or image generation used.
+**FORM:** `seed: none (pinned)` — “rustige lichte editoriale cartografische stijl met echt appbeeld als hero, sterke productnaam, headline A new chapter for your old GPS; geen cardgrid, geen gradients/hero metrics.” The earlier context launcher failed; it was not rerun. No external fonts used; product imagery has documented AI-assisted provenance.
 
 **FINISH:** “unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance”
 
@@ -42,7 +46,7 @@ The public repository is https://github.com/BjornB2/legacy-gps-reviver. GitHub a
 ## Visual verification
 
 Rendered in a dedicated headless Chromium session at 1440 × 1080 and 390 × 844.
-All three real assets load, all internal anchor targets resolve and neither
+All four assets load, all internal anchor targets resolve and neither
 viewport has horizontal overflow. Full-page desktop and mobile captures were
 inspected; the layout stacks workflow, hardware photo and serial chain on mobile.
 Native app captures were separately inspected for visible map content and privacy.

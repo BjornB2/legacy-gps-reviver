@@ -16,3 +16,9 @@
 
 No outside product photograph was republished. Source photo metadata, personal
 paths, serial-device identifiers and runtime map files are not included.
+
+- `emap-device.png`: AI-assisted, transparent-background product illustration
+  based on the eMap device pictured on the maintainer's original packaging
+  photograph. Shown in the introductory header, with an explicit illustration
+  caption. The generic monochrome map is illustrative; it is not an app output,
+  a location fix or a photograph of the maintainer's device in operation.
