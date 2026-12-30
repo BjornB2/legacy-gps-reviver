@@ -6,7 +6,7 @@ A static English presentation for Legacy GPS Reviver. The visual direction is pi
 
 **THESIS:** Useful hardware deserves another map. The actual Mac app carries the argument; the AI-assisted product illustration supplies hardware context, while the actual app screenshot supplies software evidence. No speed claim, numerical trophy or feature-card grid stands in for evidence.
 
-**OWN-WORLD:** Cool pale paper, deep map-green ink and one forest-green action color. A deliberately native system type stack connects the website to its Mac application rather than introducing a downloaded display face. Generous section intervals, compact paragraphs and horizontal rules supply the editorial rhythm.
+**OWN-WORLD:** Warm off-white paper, deep navy ink and one eMap-blue action color. A deliberately native system type stack connects the website to its Mac application rather than introducing a downloaded display face. Generous section intervals, compact paragraphs and horizontal rules supply the editorial rhythm.
 
 **STORY:** Recognize the purpose, see the map-building workspace, understand the three-step workflow and map history, then check exact device and distribution limitations before viewing release availability.
 
@@ -26,7 +26,7 @@ app screenshot remains untouched and links to the original full-resolution file.
 
 ## Design system
 
-- Ground `#f4f6f3`, ink `#203b35`, secondary text `#52645f`, accent `#245d4b`, divider `#cbd5cf`, secondary field `#e5ece6`.
+- Ground `#f7f5ef`, ink `#17243b`, secondary text `#566175`, accent `#254b82`, divider `#d3d8e1`, secondary field `#e8edf5`.
 - System typography: `-apple-system`, BlinkMacSystemFont, Segoe UI, sans-serif. This is an intentional native-product choice, overriding the generic display-font recommendation in craft-floor.
 - Display 51–76 px, section headings 35–48 px, body 16–20 px. Display tracking never exceeds −0.04 em. Comfortable copy measure and a shorter line measure alongside images.
 - One solid primary button style. Navigation and secondary actions are text links. Screenshots have a restrained offset soft shadow; the overlapping device uses a soft directional drop-shadow. Neither has an added frame or browser chrome.
@@ -62,7 +62,7 @@ Before Get started, a compact ordered connection sequence explains Mac USB-C/USB
 
 ## Heritage photograph
 
-A quieter heritage passage sits between the map-history demonstration and compatibility. It pairs “Made for the GPS you kept” with `assets/emap-box.png`, a professionally retouched version of the maintainer’s own photograph of original eMap packaging. The 4:3 image shows a retail box with the device printed on it, not a fabricated photograph of a device. Its caption states both the object and retouch provenance explicitly. Neutral warm gray inside this photo is confined to the image; the page keeps its cool map-green system. The asset remains subordinate to the hero app screenshot. Root supplies and verifies the raster; this agent did not generate or alter it.
+A quieter heritage passage sits between the map-history demonstration and compatibility. It pairs “Made for the GPS you kept” with `assets/emap-box.png`, a professionally retouched version of the maintainer’s own photograph of original eMap packaging. The 4:3 image shows a retail box with the device printed on it, not a fabricated photograph of a device. Its caption states both the object and retouch provenance explicitly. Neutral warm gray inside this photo is confined to the image; the page keeps its navy and warm-paper system. The asset remains subordinate to the hero app screenshot. Root supplies and verifies the raster; this agent did not generate or alter it.
 
 ## Overlapping hero refinement
 
@@ -89,3 +89,11 @@ from the top of the composition; mobile uses a smaller lower-corner overlap.
 The screenshot file itself remains unchanged. The primary action downloads the
 actual v0.1.0 Universal DMG; source instructions remain in the README. The page
 states macOS 26+, bundled dependencies and the non-notarized first-launch step.
+
+## eMap color refinement
+
+The page palette follows the blue device body with warm off-white paper,
+navy headings and buttons, pale blue section grounds and a copper focus ring.
+App screenshots, product rasters and page structure are unchanged. Selection,
+hover and shadow colors use the same navy family. Contrast is checked for main
+text, secondary text and primary button labels on their actual backgrounds.
