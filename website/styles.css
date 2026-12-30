@@ -39,3 +39,12 @@
   .hero-caption span{display:block}
   .hero-caption span:last-child{text-align:left;margin-top:4px}
 }
+
+/* Clear repository access in both page landmarks, including small screens. */
+.github-link{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none}
+.github-mark{width:20px;height:20px;fill:currentColor;flex:none}
+.site-header nav a.github-link{display:inline-flex;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:7px}
+.site-header nav a.github-link:hover{background:var(--field);border-color:var(--accent);text-decoration:none}
+.footer-github{display:flex;width:max-content;min-height:44px;margin-top:12px;padding-block:10px}
+.footer-github:hover{text-decoration:underline}
+@media(max-width:680px){.site-header nav a.github-link{display:inline-flex;padding:10px;min-width:44px;justify-content:center}.header-github .github-label{display:none}}

@@ -22,3 +22,8 @@ paths, serial-device identifiers and runtime map files are not included.
   photograph. Shown in the introductory header, with an explicit illustration
   caption. The generic monochrome map is illustrative; it is not an app output,
   a location fix or a photograph of the maintainer's device in operation.
+
+- `github-mark.svg`: GitHub's official mark from Primer Octicons,
+  https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg .
+  Used inline in the header/footer; accompanying MIT text is retained in
+  `octicons-LICENSE.txt`. GitHub branding remains GitHub's trademark.

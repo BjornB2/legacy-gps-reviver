@@ -97,3 +97,11 @@ navy headings and buttons, pale blue section grounds and a copper focus ring.
 App screenshots, product rasters and page structure are unchanged. Selection,
 hover and shadow colors use the same navy family. Contrast is checked for main
 text, secondary text and primary button labels on their actual backgrounds.
+
+## Repository links
+
+The header includes an outlined GitHub icon-and-label link; on narrow screens
+it becomes a 44 px icon-only target with a descriptive accessible name. The
+footer repeats the mark and visible GitHub label below the project description.
+Both lead directly to the project repository. Primer Octicons supplies the
+vector mark under MIT, with its notice retained alongside the asset.
