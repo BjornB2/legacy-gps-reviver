@@ -46,6 +46,11 @@ do not provide assured bathymetry, clearances or complete navigation aids.
 
 ## Device support
 
+Other map-capable Garmin models using the same serial map-transfer protocol are
+likely to be compatible, but this has not been verified. Only the eMap has been
+tested on physical hardware. The current release keeps map upload, backup and
+restore disabled for other models until a device profile is implemented and tested.
+
 | Device | Identify | Map upload / backup / restore |
 | --- | --- | --- |
 | Garmin eMap, product 111, firmware 2.90 | Tested | Tested transport; 8 MB supplementary data card |
