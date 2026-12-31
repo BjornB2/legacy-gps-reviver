@@ -81,7 +81,11 @@ def item(path):
 def history(root):
     records = []
     for path in (root/'history').glob('*/manifest.json'):
-        try: records.append(item(path.parent))
+        try:
+            metadata=path.parent/'card.json'
+            if metadata.is_file() and json.loads(metadata.read_text()).get('additionPreparation') and not (path.parent/'restore-result.json').exists():
+                continue
+            records.append(item(path.parent))
         except (ValueError, OSError):
             records.append({'id':path.parent.name, 'path':str(path.parent), 'name':path.parent.name,
                             'size':0,'complete':False,'created':'','origin':'unknown','state':'damaged'})
@@ -286,8 +290,13 @@ def serial_action(action, config, root):
     port=config.get('port','')
     if not port.startswith('/dev/cu.'):
         raise ValueError('Kies een seriële poort (/dev/cu.…).')
-    path=safe_snapshot(root,config['id']) if action in ('restore','verify') else new_snapshot(root)
+    path=(safe_snapshot(root,config['preparedID']) if action=='add-map' and config.get('preparedID') else safe_snapshot(root,config['id']) if action in ('restore','verify') else None if action=='device-maps' else new_snapshot(root))
     if action=='restore': require_snapshot(path)
+    incoming=safe_snapshot(root,config['id']) if action=='prepare-add-map' or (action=='add-map' and not config.get('preparedID')) else None
+    if incoming is not None:
+        require_snapshot(incoming)
+        from device_maps import valid_map_name
+        valid_map_name(config.get('newName',''))
     with serial_lock(root), contextlib.redirect_stdout(LogStream()):
         if action in ('probe','location'):
             from emap_link import ReliableLink
@@ -311,7 +320,24 @@ def serial_action(action, config, root):
             return
         card=maps.Card(port,int(config.get('baud',115200)))
         try:
-            if action=='backup':
+            if action=='device-maps':
+                from device_maps import inventory
+                value,_,_=inventory(card,root)
+                emit('deviceMaps',**value)
+            elif action in ('add-map','prepare-add-map'):
+                from device_maps import prepare_add,check_prepared_add
+                if action=='add-map' and config.get('preparedID'):
+                    prepared=check_prepared_add(card,root,path,config.get('indexHash'))
+                else:
+                    prepared=prepare_add(card,root,incoming,config.get('newName',''),config.get('indexHash'),path,locate_java(config),HERE.parent/'tools/mkgmap/mkgmap.jar')
+                emit('additionPreview',**prepared)
+                if action=='add-map':maps.restore(card,path)
+            elif action=='remove-map':
+                from device_maps import prepare_remove
+                marker=prepare_remove(card,root,config.get('mapIDs') or config.get('mapID',''),config.get('indexHash',''),path,locate_java(config),HERE.parent/'tools/mkgmap/mkgmap.jar')
+                maps.restore(card,path)
+                if marker is not None:save(root/'empty-card.json',marker)
+            elif action=='backup':
                 save(path/'card.json',{'name':config.get('name') or 'Backup van eMap','created':now()})
                 maps.backup(card,path)
             elif action=='restore': maps.restore(card,path)
@@ -325,11 +351,11 @@ def serial_action(action, config, root):
             except Exception as cleanup_error:print('Verbinding afsluiten na fout:',cleanup_error,flush=True)
             raise
         else:card.close()
-    emit('result',item=item(path))
+    if path is not None and action!='prepare-add-map':emit('result',item=item(path))
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('action',choices=['list','ports','build','import','import-backup','probe','location','backup','restore','verify','doctor'])
+    parser.add_argument('action',choices=['list','ports','build','import','import-backup','probe','location','backup','restore','verify','device-maps','remove-map','add-map','prepare-add-map','doctor'])
     parser.add_argument('--root',required=True,type=Path)
     parser.add_argument('--config',type=Path)
     args=parser.parse_args();root=args.root.expanduser().resolve()
@@ -339,6 +365,10 @@ def main():
         def cancel(signum, frame):
             raise RuntimeError('Kaartbouw geannuleerd. Er is niets naar de GPS geschreven.')
         signal.signal(signal.SIGTERM, cancel)
+    elif args.action in ('probe','location','device-maps','prepare-add-map','backup','verify'):
+        def cancel_read(signum,frame):
+            raise RuntimeError('Bewerking geannuleerd. Er is niets naar de GPS geschreven.')
+        signal.signal(signal.SIGTERM,cancel_read)
     if args.action=='list': emit('history',items=history(root))
     elif args.action=='ports':
         from serial.tools.list_ports import comports
@@ -377,7 +407,7 @@ if __name__=='__main__':
     try: main()
     except Exception as exc:
         detail=str(exc);message=detail
-        serial_command=len(sys.argv)>1 and sys.argv[1] in ('probe','location','backup','restore','verify')
+        serial_command=len(sys.argv)>1 and sys.argv[1] in ('probe','location','backup','restore','verify','device-maps','remove-map','add-map','prepare-add-map')
         if serial_command and getattr(exc,'transfer_phase',None):
             message=detail
         elif serial_command and 'timed out' in detail.lower():

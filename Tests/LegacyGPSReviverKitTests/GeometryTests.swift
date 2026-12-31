@@ -36,3 +36,22 @@ import Testing
     #expect(land.union(water)==Set(InfoCategory.all.map(\.id)))
     #expect(InfoCategory.defaultSelection.isSubset(of:land))
 }
+
+
+@Test func oldNonrectangularSelectionsNormalizeToTheirRectangularFootprint() {
+    var circle=AreaSelection();circle.shape = .circle
+    circle.draw(from:GeoPoint(13.42,52.35),to:GeoPoint(13.43,52.35))
+    let rectangle=circle.enclosingRectangle()
+    #expect(rectangle.shape == .rectangle)
+    #expect(rectangle.vertices.count==4)
+    #expect(rectangle.isReady)
+    #expect(rectangle.areaKm2>circle.areaKm2)
+    #expect(circle.shape == .circle)
+    var crossing=AreaSelection();crossing.shape = .polygon;crossing.closed=true
+    crossing.vertices=[GeoPoint(179.9,10),GeoPoint(-179.9,10),GeoPoint(-179.95,10.1)]
+    let wrapped=crossing.enclosingRectangle()
+    #expect(wrapped.shape == .rectangle)
+    #expect(wrapped.isReady)
+    #expect(wrapped.areaKm2<300)
+    #expect(wrapped.enclosingRectangle()==wrapped)
+}

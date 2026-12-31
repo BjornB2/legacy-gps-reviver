@@ -11,6 +11,7 @@ extension GeoPoint {
 
 struct SelectionMap: NSViewRepresentable {
     @Bindable var model: AppModel
+    @Environment(\.colorScheme) private var colorScheme
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeNSView(context: Context) -> DrawingMapView {
         let map=DrawingMapView()
@@ -44,7 +45,8 @@ struct SelectionMap: NSViewRepresentable {
             } else {context.coordinator.locationAnnotation=nil}
         }
         let visiblePreviewID=model.visiblePreview == nil ? nil : model.previewID
-        if context.coordinator.previewID != visiblePreviewID {
+        let previewChanged=context.coordinator.previewID != visiblePreviewID
+        if previewChanged {
             if let previous=context.coordinator.previewOverlay {map.removeOverlay(previous)}
             context.coordinator.previewID=visiblePreviewID
             context.coordinator.previewOverlay=nil
@@ -52,6 +54,24 @@ struct SelectionMap: NSViewRepresentable {
                 let overlay=MapPreviewOverlay(preview)
                 context.coordinator.previewOverlay=overlay;map.addOverlay(overlay,level:.aboveLabels)
             }
+        }
+        context.coordinator.onRemoveDeviceMap={map in model.removeCandidate=map}
+        context.coordinator.onFocusDeviceMap={map in model.showDeviceMap(map)}
+        let loadedMaps=model.showDeviceMaps ? (model.deviceMaps?.maps ?? []) : []
+        let appearanceChanged=context.coordinator.deviceDark != (colorScheme == .dark)
+        context.coordinator.deviceDark=colorScheme == .dark
+        let deviceStateChanged=context.coordinator.deviceMaps != loadedMaps || context.coordinator.deviceBusy != model.busy
+        context.coordinator.deviceBusy=model.busy
+        if deviceStateChanged || previewChanged || appearanceChanged {
+            map.removeOverlays(context.coordinator.deviceOverlays)
+            context.coordinator.deviceMaps=loadedMaps
+            context.coordinator.deviceOverlays=DeviceMapAreaOverlay.make(for:loadedMaps)
+            map.addOverlays(context.coordinator.deviceOverlays,level:.aboveLabels)
+        }
+        if deviceStateChanged {
+            map.removeAnnotations(context.coordinator.deviceAnnotations)
+            context.coordinator.deviceAnnotations=loadedMaps.compactMap(DeviceMapAnnotation.init)
+            map.addAnnotations(context.coordinator.deviceAnnotations)
         }
         if context.coordinator.selection != model.selection {
             context.coordinator.selection=model.selection
@@ -63,10 +83,18 @@ struct SelectionMap: NSViewRepresentable {
         }
     }
     final class Coordinator: NSObject, MKMapViewDelegate {
+        var deviceMaps: [DeviceMapEntry] = []
+        var deviceAnnotations: [DeviceMapAnnotation] = []
+        var deviceBusy=false
+        var deviceDark=false
+        var onRemoveDeviceMap: ((DeviceMapEntry)->Void)?
+        var onFocusDeviceMap: ((DeviceMapEntry)->Void)?
+        var deviceOverlays: [DeviceMapAreaOverlay] = []
         var previewID: String? = nil
         var previewOverlay: MapPreviewOverlay? = nil
         func mapView(_ mapView: MKMapView,rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
-            MapPreviewRenderer(overlay:overlay)
+            if overlay is DeviceMapAreaOverlay {return DeviceMapAreaRenderer(overlay:overlay,dark:deviceDark)}
+            return MapPreviewRenderer(overlay:overlay)
         }
         var selection: AreaSelection? = nil
         var targetID: UUID? = nil
@@ -74,12 +102,51 @@ struct SelectionMap: NSViewRepresentable {
         var locationTitle=""
         var locationAnnotation: MKPointAnnotation? = nil
         func mapView(_ mapView: MKMapView,viewFor annotation: any MKAnnotation) -> MKAnnotationView? {
+            if let cluster=annotation as? MKClusterAnnotation {
+                let entries:[DeviceMapEntry]=cluster.memberAnnotations.compactMap {($0 as? DeviceMapAnnotation)?.entry}
+                guard !entries.isEmpty else{return nil}
+                var unique:[String:DeviceMapEntry]=[:]
+                for entry in entries {unique[entry.id]=entry}
+                let maps:[DeviceMapEntry]=unique.values.sorted { left,right in
+                    if left.name==right.name {return left.id<right.id}
+                    return left.name.localizedStandardCompare(right.name) == .orderedAscending
+                }
+                let card=DeviceMapGroupCard(maps:maps,disabled:deviceBusy,
+                    onFocus:{[weak self] in self?.onFocusDeviceMap?($0)},
+                    onRemove:{[weak self] in self?.onRemoveDeviceMap?($0)})
+                let host=NSHostingView(rootView:card)
+                let size=host.fittingSize
+                host.frame=NSRect(origin:.zero,size:size)
+                let view=MKAnnotationView(annotation:annotation,reuseIdentifier:nil)
+                view.frame=NSRect(origin:.zero,size:size);view.addSubview(host)
+                view.centerOffset=NSPoint(x:size.width/2+4,y:size.height/2+4)
+                view.canShowCallout=false;view.displayPriority = .required
+                view.collisionMode = .rectangle
+                view.setAccessibilityLabel(T("Kaarten op GPS"))
+                return view
+            }
+            if let device=annotation as? DeviceMapAnnotation {
+                let card=DeviceMapCard(map:device.entry,disabled:deviceBusy,
+                    onFocus:{[weak self] in self?.onFocusDeviceMap?(device.entry)},
+                    onRemove:{[weak self] in self?.onRemoveDeviceMap?(device.entry)})
+                let host=NSHostingView(rootView:card)
+                let size=host.fittingSize
+                host.frame=NSRect(origin:.zero,size:size)
+                let view=MKAnnotationView(annotation:annotation,reuseIdentifier:nil)
+                view.frame=NSRect(origin:.zero,size:size);view.addSubview(host)
+                view.centerOffset=NSPoint(x:size.width/2+4,y:size.height/2+4)
+                view.canShowCallout=false;view.displayPriority = .defaultHigh
+                view.clusteringIdentifier="device-maps"
+                view.collisionMode = .rectangle
+                view.setAccessibilityLabel(device.entry.name)
+                return view
+            }
             let pin=MKMarkerAnnotationView(annotation:annotation,reuseIdentifier:nil)
             pin.markerTintColor = .systemBlue;pin.glyphImage=NSImage(systemSymbolName:"location.fill",accessibilityDescription:T("Locatie"))
             pin.canShowCallout=true;return pin
         }
         func mapView(_ mapView: MKMapView,didSelect view: MKAnnotationView) {
-            guard let annotation=view.annotation else{return}
+            guard let annotation=view.annotation,!(annotation is DeviceMapAnnotation),!(annotation is MKClusterAnnotation) else{return}
             mapView.setCenter(annotation.coordinate,animated:!NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         }
         func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
@@ -102,6 +169,7 @@ final class DrawingMapView: MKMapView {
     private var dragHandle: SelectionHandle?
     private var dragOriginal: AreaSelection?
     private var dragOrigin: GeoPoint?
+    fileprivate var resolvingNativeHitTest=false
     var isEditing: Bool {dragHandle != nil}
     private func updateNavigation() {
         let active=isDrawing || isEditing
@@ -138,12 +206,29 @@ final class DrawingMapView: MKMapView {
                 return value.shape == .circle ? .radius : .edge(index)
             }
         }
+        if value.shape == .rectangle,value.containsInterior(GeoPoint(convert(point,toCoordinateFrom:self))) {return .body}
         return nil
+    }
+    private func nativeHit(at point:NSPoint)->NSView? {
+        resolvingNativeHitTest=true;defer{resolvingNativeHitTest=false}
+        return super.hitTest(point)
+    }
+    private func isInteractiveMapView(_ target:NSView?)->Bool {
+        var ancestor=target
+        while let view=ancestor,view !== self {
+            if view is MKAnnotationView || view is NSControl {return true}
+            ancestor=view.superview
+        }
+        return false
     }
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local=convert(point,from:superview)
+        let native=nativeHit(at:point)
+        // Badges, their hosted buttons and native map controls retain clicks
+        // even when a selection's transparent interior covers the same area.
+        if isInteractiveMapView(native) {return native}
         if bounds.contains(local),(isDrawing || editHandle(at:local) != nil) {return areaOverlay}
-        return super.hitTest(point)
+        return native
     }
     override func mouseDown(with event: NSEvent) {
         let point=convert(event.locationInWindow,from:nil)
@@ -165,6 +250,7 @@ final class DrawingMapView: MKMapView {
         } else { start=coordinate }
     }
     override func mouseDragged(with event: NSEvent) {
+        guard !isEditing || editingEnabled else{return}
         let coordinate=GeoPoint(convert(convert(event.locationInWindow,from:nil),toCoordinateFrom:self))
         if let dragHandle,let dragOriginal {
             value=dragOriginal.moving(dragHandle,to:coordinate,from:dragOrigin)
@@ -208,13 +294,19 @@ final class AreaOverlay: NSView {
     override var acceptsFirstResponder: Bool {true}
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool {true}
     override func hitTest(_ point: NSPoint) -> NSView? {
-        guard let map else{return nil}
+        guard let map,!map.resolvingNativeHitTest else{return nil}
         let local=convert(point,from:superview)
         return bounds.contains(local) && (map.isDrawing || map.editHandle(at:map.convert(local,from:self)) != nil) ? self : nil
     }
     override func resetCursorRects() {
         guard let map,map.editingEnabled,map.value.isReady,!map.isDrawing else{return}
         let points=map.value.ring.map{map.convert($0.coordinate,toPointTo:self)}
+        if map.value.shape == .rectangle,points.count==4 {
+            let path=NSBezierPath();path.move(to:points[0]);points.dropFirst().forEach{path.line(to:$0)};path.close()
+            let interior=path.bounds.insetBy(dx:12,dy:12).intersection(bounds)
+            let corners=[NSPoint(x:interior.minX,y:interior.minY),NSPoint(x:interior.maxX,y:interior.minY),NSPoint(x:interior.maxX,y:interior.maxY),NSPoint(x:interior.minX,y:interior.maxY)]
+            if !interior.isEmpty,corners.allSatisfy({path.contains($0)}) {addCursorRect(interior,cursor:.openHand)}
+        }
         for index in points.indices {
             let a=points[index],b=points[(index+1)%points.count]
             let count=min(1000,max(1,Int(hypot(b.x-a.x,b.y-a.y)/8)))

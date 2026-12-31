@@ -127,7 +127,7 @@ def clip_osm(source, target, region):
             return
         # Seamark symbols on eMap are generic POI icons with descriptive labels.
         if 'seamark:type' in values:
-            label = values.get('seamark:name') or values.get('name') or values['seamark:type'].replace('_', ' ')
+            label = values.get('seamark:name') or values.get('name') or ''
             values = {**values, 'name': label}
         cut = geom.intersection(region)
         west, _, east, _ = region.bounds

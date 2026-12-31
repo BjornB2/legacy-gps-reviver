@@ -3,6 +3,7 @@
 Sequence follows GPSBabel's GPS_Serial_Set_Baud_Rate (GPL-2.0-or-later).
 """
 import time
+import signal
 from pygarmin import protocol, link
 
 class EMapSerialLink(link.SerialLink):
@@ -91,6 +92,16 @@ class EMapSerialLink(link.SerialLink):
 
 class EMapTransmission(protocol.T001):
     def set_baudrate(self, baudrate):
+        # Do not let cancellation split the device/host UART transition. The
+        # handler runs immediately after the handshake, at a consistent rate,
+        # so Card.close can negotiate the normal 9600 baud again.
+        previous=signal.pthread_sigmask(signal.SIG_BLOCK,{signal.SIGTERM,signal.SIGINT})
+        try:
+            return self._set_baudrate(baudrate)
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK,previous)
+
+    def _set_baudrate(self, baudrate):
         g=self.gps
         g.link.send_packet(g.link.pid_enable_async_events,b'\0\0')
         g.link.send_packet(g.link.pid_baud_rqst_data,baudrate.to_bytes(4,'little'))
@@ -100,9 +111,11 @@ class EMapTransmission(protocol.T001):
         if desired is None:
             raise RuntimeError(f'Unsupported accepted baudrate: {accepted}')
         # A USB-serial write can still be queued when expect_packet returns.
-        g.phys.ser.flush()
-        time.sleep(.15)
-        g.phys.set_baudrate(desired)
+        try:
+            g.phys.ser.flush()
+            time.sleep(.15)
+        finally:
+            g.phys.set_baudrate(desired)
         g.link.send_packet(g.link.pid_command_data,g.command.cmnd_ack_ping)
         g.link.send_packet(g.link.pid_command_data,g.command.cmnd_ack_ping)
         print(f'Seriële verbinding bevestigd op {desired} baud',flush=True)

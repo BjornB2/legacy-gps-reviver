@@ -48,3 +48,6 @@
 .footer-github{display:flex;width:max-content;min-height:44px;margin-top:12px;padding-block:10px}
 .footer-github:hover{text-decoration:underline}
 @media(max-width:680px){.site-header nav a.github-link{display:inline-flex;padding:10px;min-width:44px;justify-content:center}.header-github .github-label{display:none}}
+
+.device-maps-section{padding-bottom:100px}.device-maps-section figure figcaption{font-size:12px;line-height:1.6;color:var(--muted);margin-top:14px}.device-maps-section .detail{max-width:90ch;margin-top:24px}.device-maps-section .image-link{box-shadow:0 15px 35px -22px #17243b45}
+@media(max-width:680px){.device-maps-section{padding-bottom:60px}.device-maps-section figure figcaption{font-size:11px}}

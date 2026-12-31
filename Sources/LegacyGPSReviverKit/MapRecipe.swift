@@ -48,6 +48,27 @@ public struct AreaSelection: Codable, Equatable, Sendable {
         case .polygon: break
         }
     }
+    /// New selections use the same rectangular footprint as an opaque Garmin
+    /// tile. Old recipes remain decodable; normalize only the editable draft.
+    public func enclosingRectangle() -> AreaSelection {
+        if shape == .rectangle {return self}
+        var result=AreaSelection()
+        let points=ring
+        guard let first=points.first,points.count>=3,
+              points.allSatisfy({LocationValidation.isCoordinate(latitude:$0.latitude,longitude:$0.longitude)}) else{return result}
+        let longitudes=points.map { point -> Double in
+            var longitude=point.longitude
+            while longitude-first.longitude>180 {longitude-=360}
+            while longitude-first.longitude < -180 {longitude+=360}
+            return longitude
+        }
+        guard let west=longitudes.min(),let east=longitudes.max(),
+              let south=points.map(\.latitude).min(),let north=points.map(\.latitude).max(),
+              west<east,south<north else{return result}
+        func wrap(_ value:Double)->Double {(value+540).truncatingRemainder(dividingBy:360)-180}
+        result.draw(from:GeoPoint(wrap(west),south),to:GeoPoint(wrap(east),north))
+        return result
+    }
     public var ring: [GeoPoint] {
         if shape != .circle { return vertices }
         guard let center, radius > 0 else { return [] }
@@ -109,7 +130,7 @@ public struct InfoCategory: Identifiable, Sendable {
 }
 
 public struct MapRecipe: Codable, Sendable {
-    public static let currentStyleVersion=2
+    public static let currentStyleVersion=6
     public var styleVersion=Self.currentStyleVersion
     public var name: String
     public var geometry: [[Double]]

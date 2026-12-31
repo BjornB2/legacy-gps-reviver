@@ -2,7 +2,7 @@
 import Foundation
 
 public enum SelectionHandle: Equatable, Sendable {
-    case vertex(Int), edge(Int), center, radius
+    case vertex(Int), edge(Int), center, radius, body
 }
 
 extension AreaSelection {
@@ -11,6 +11,15 @@ extension AreaSelection {
         guard LocationValidation.isCoordinate(latitude:point.latitude,longitude:point.longitude),abs(point.latitude)<89 else{return self}
         var result=self
         switch (shape,handle) {
+        case (.rectangle,.body) where vertices.count==4:
+            guard let origin,LocationValidation.isCoordinate(latitude:origin.latitude,longitude:origin.longitude),
+                  vertices.allSatisfy({LocationValidation.isCoordinate(latitude:$0.latitude,longitude:$0.longitude)}) else{return self}
+            var longitude=point.longitude-origin.longitude
+            while longitude>180 {longitude-=360};while longitude < -180 {longitude+=360}
+            let latitude=point.latitude-origin.latitude
+            let moved=vertices.map {GeoPoint(Self.wrapped($0.longitude+longitude),$0.latitude+latitude)}
+            guard moved.allSatisfy({abs($0.latitude)<89}) else{return self}
+            result.vertices=moved
         case (.rectangle,.vertex(let index)) where vertices.count==4 && vertices.indices.contains(index):
             result.vertices[index]=point
             let previous=(index+3)%4,next=(index+1)%4
@@ -45,6 +54,23 @@ extension AreaSelection {
         default:return self
         }
         return result
+    }
+    /// Geographic containment avoids treating the date-line gap between
+    /// projected corner points as the interior of a narrow rectangle.
+    public func containsInterior(_ point:GeoPoint) -> Bool {
+        guard shape == .rectangle,isReady,vertices.count==4,
+              LocationValidation.isCoordinate(latitude:point.latitude,longitude:point.longitude),
+              vertices.allSatisfy({LocationValidation.isCoordinate(latitude:$0.latitude,longitude:$0.longitude)}),
+              let anchor=vertices.first?.longitude else{return false}
+        func unwrap(_ longitude:Double)->Double {
+            var value=longitude
+            while value-anchor>180 {value-=360};while value-anchor < -180 {value+=360}
+            return value
+        }
+        let x=unwrap(point.longitude),longitudes=vertices.map{unwrap($0.longitude)}
+        let latitudes=vertices.map(\.latitude)
+        guard let west=longitudes.min(),let east=longitudes.max(),let south=latitudes.min(),let north=latitudes.max() else{return false}
+        return x>west && x<east && point.latitude>south && point.latitude<north
     }
     private static func wrapped(_ longitude: Double) -> Double {
         (longitude+540).truncatingRemainder(dividingBy:360)-180

@@ -45,6 +45,28 @@ enum SelectionCheck {
             try drag(original,handle:.edge(index),at:middle,to:end)
             try drag(original,handle:.vertex(index),at:a,to:NSPoint(x:a.x+18,y:a.y+18))
         }
+        // Interior left-drag moves the whole rectangle rather than the map.
+        let rectangleCenter=point(GeoPoint(13.42,52.35))
+        try drag(original,handle:.body,at:rectangleCenter,to:NSPoint(x:rectangleCenter.x+35,y:rectangleCenter.y+20))
+        let shifted=map.value
+        let oldWidth=original.vertices[1].longitude-original.vertices[0].longitude
+        let oldHeight=original.vertices[2].latitude-original.vertices[1].latitude
+        guard abs((shifted.vertices[1].longitude-shifted.vertices[0].longitude)-oldWidth)<1e-9,
+              abs((shifted.vertices[2].latitude-shifted.vertices[1].latitude)-oldHeight)<1e-9 else {throw AppFailure.message("Body drag resized the rectangle")}
+
+        // The transparent selection interior must not steal controls from a
+        // GPS-card annotation occupying the same screen location.
+        map.value=original
+        let entry=DeviceMapEntry(id:"selection-check",name:"Fixture",size:1,allocatedSize:512,removable:true,
+            bounds:.init(west:13.41,south:52.34,east:13.43,north:52.36))
+        let badge=MKAnnotationView(annotation:DeviceMapAnnotation(entry),reuseIdentifier:nil)
+        badge.frame=NSRect(x:rectangleCenter.x-35,y:rectangleCenter.y-15,width:70,height:30)
+        let button=NSButton(title:"Fixture",target:nil,action:nil);button.frame=badge.bounds
+        badge.addSubview(button);map.addSubview(badge)
+        let controlHit=map.hitTest(map.convert(rectangleCenter,to:map.superview))
+        guard let controlHit,controlHit===button || controlHit.isDescendant(of:button) else {throw AppFailure.message("Selection interior stole the GPS-map button")}
+        badge.removeFromSuperview()
+
         var circle=AreaSelection();circle.shape = .circle
         circle.draw(from:GeoPoint(13.42,52.35),to:GeoPoint(13.44,52.35))
         let center=point(circle.center!),edge=point(circle.ring[24])
@@ -58,9 +80,22 @@ enum SelectionCheck {
         map.value=original
         let outside=NSPoint(x:20,y:20)
         guard map.editHandle(at:outside)==nil,map.hitTest(map.convert(outside,to:map.superview)) !== map.areaOverlay else {throw AppFailure.message("Selection captured ordinary map navigation")}
+        // A background operation disabling edits during an existing body drag
+        // must not allow the remaining mouse events to change the selection.
+        guard let down=NSEvent.mouseEvent(with:.leftMouseDown,location:map.convert(rectangleCenter,to:nil),modifierFlags:[],timestamp:0,windowNumber:window.windowNumber,context:nil,eventNumber:0,clickCount:1,pressure:1),
+              let up=NSEvent.mouseEvent(with:.leftMouseUp,location:map.convert(NSPoint(x:rectangleCenter.x+40,y:rectangleCenter.y+30),to:nil),modifierFlags:[],timestamp:0.1,windowNumber:window.windowNumber,context:nil,eventNumber:1,clickCount:1,pressure:1) else {throw AppFailure.message("No busy-drag events")}
+        map.areaOverlay.mouseDown(with:down)
+        guard map.isEditing else {throw AppFailure.message("Body drag did not start")}
         map.editingEnabled=false
-        guard map.editHandle(at:point(original.vertices[0]))==nil else {throw AppFailure.message("Busy map still editable")}
+        map.areaOverlay.mouseUp(with:up)
+        guard map.value==original,!map.isEditing,map.isScrollEnabled else {throw AppFailure.message("Busy transition still changed selection")}
+        guard map.editHandle(at:point(original.vertices[0]))==nil,
+              map.editHandle(at:rectangleCenter)==nil,
+              map.hitTest(map.convert(rectangleCenter,to:map.superview)) !== map.areaOverlay else {throw AppFailure.message("Busy map still editable")}
+        map.editingEnabled=true;map.isDrawing=true
+        guard map.editHandle(at:rectangleCenter)==nil else {throw AppFailure.message("Drawing mode exposed a move handle")}
+        map.isDrawing=false
         window.close()
-        print("HEADLESS SELECTION PASS: \(count) edge/corner/center/radius drags; map center stable; window never shown")
+        print("HEADLESS SELECTION PASS: \(count) edge/corner/body/center/radius drags; GPS-map controls clickable; map center stable; window never shown")
     }
 }

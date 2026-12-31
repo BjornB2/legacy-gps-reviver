@@ -78,8 +78,15 @@ struct FoundDevice {
     }
 
     var ports: [String]=[]
-    var port="" { didSet { if port != oldValue { device=nil }; UserDefaults.standard.set(port,forKey:"serialPort") } }
+    var port="" { didSet { if port != oldValue { device=nil;deviceMaps=nil;deviceMapsReadAt=nil;pendingDeviceWrite=nil;preparedMapAddition=nil }; UserDefaults.standard.set(port,forKey:"serialPort") } }
     var device: FoundDevice? = nil
+    var deviceMaps: DeviceMapInventory? = nil
+    var showDeviceMaps=false
+    var deviceMapsReadAt: Date? = nil
+    var removeCandidate: DeviceMapEntry? = nil
+    var pendingDeviceWrite: HistoryItem? = nil
+    var pendingWritePage:WorkspacePage = .device
+    var preparedMapAddition:MapAdditionPreview? = nil
     var busy=false {didSet {MenuState.shared.sync(self)}}
     var action="" {didSet {MenuState.shared.sync(self)}}
     var status="Selecteer een gebied op de kaart."
@@ -149,6 +156,7 @@ struct FoundDevice {
             selection=AreaSelection();selection.shape = .polygon
             selection.vertices=recipe.geometry.filter{$0.count==2}.map{GeoPoint($0[0],$0[1])};selection.closed=true
         }
+        if selection.shape != .rectangle {selection=selection.enclosingRectangle()}
     }
     func use(_ item: HistoryItem) {
         guard let config=item.config else { return }
@@ -247,7 +255,91 @@ struct FoundDevice {
             Task { await run("build",config:config) }
         } catch { self.error=error.localizedDescription }
     }
-    func probe() { device=nil;Task { await run("probe",config:["port":port]) } }
+    func probe() {
+        guard !busy,!port.isEmpty else{return}
+        device=nil;deviceMaps=nil;deviceMapsReadAt=nil
+        Task {await readDeviceAndMaps()}
+    }
+    func setDeviceMapsVisible(_ visible:Bool) {
+        showDeviceMaps=visible
+        guard visible,!busy,deviceMaps==nil else{return}
+        Task {
+            if port.isEmpty {await run("ports")}
+            guard !port.isEmpty else {error="Geen seriële poort gevonden";return}
+            await readDeviceAndMaps()
+        }
+    }
+    func manageMaps() {
+        guard !busy else{return}
+        page = .device
+        device=nil;deviceMaps=nil;deviceMapsReadAt=nil
+        Task {
+            if port.isEmpty {await run("ports")}
+            guard !port.isEmpty else{return}
+            await readDeviceAndMaps()
+        }
+    }
+    private func readDeviceAndMaps() async {
+        await run("probe",config:["port":port])
+        if error == nil,device?.supported == true {await refreshDeviceMaps()}
+    }
+    func refreshDeviceMaps() async {
+        guard canTransfer else{return}
+        deviceMaps=nil;deviceMapsReadAt=nil
+        await run("device-maps",config:["port":port,"baud":baud])
+    }
+    func showDeviceMap(_ map:DeviceMapEntry) {
+        guard let bounds=map.bounds else{return}
+        var east=bounds.east
+        if east<bounds.west {east+=360}
+        let latitude=(bounds.north+bounds.south)/2
+        let longitude=(bounds.west+east)/2
+        let normalized=(longitude+540).truncatingRemainder(dividingBy:360)-180
+        let span=MKCoordinateSpan(latitudeDelta:max(0.002,(bounds.north-bounds.south)*1.25),longitudeDelta:max(0.002,(east-bounds.west)*1.25))
+        mapTarget=MKCoordinateRegion(center:.init(latitude:latitude,longitude:normalized),span:span)
+        mapTargetID=UUID();showDeviceMaps=true;drawing=false;page = .compose
+    }
+    func prepareMapAddition(_ item:HistoryItem,name:String) async {
+        guard !busy,item.complete,DeviceMapName.isValid(name) else{return}
+        preparedMapAddition=nil
+        if port.isEmpty {await run("ports")}
+        guard !Task.isCancelled else{return}
+        guard !port.isEmpty else {error="Geen seriële poort gevonden";return}
+        await readDeviceAndMaps()
+        guard !Task.isCancelled,error==nil,device?.supported==true,let inventory=deviceMaps else{return}
+        await run("prepare-add-map",config:["port":port,"baud":baud,"id":item.id,"newName":DeviceMapName.normalized(name),"indexHash":inventory.indexHash])
+    }
+    func addMap(_ item:HistoryItem,name:String) {
+        guard canTransfer,item.complete,DeviceMapName.isValid(name),let prepared=preparedMapAddition,
+              prepared.incomingID==item.id,prepared.name==DeviceMapName.normalized(name),prepared.fits else{return}
+        pendingWritePage = .compose
+        Task {
+            await run("add-map",config:["port":port,"baud":baud,"preparedID":prepared.preparedID,"indexHash":prepared.indexHash])
+            await run("list")
+        }
+    }
+    func removeMap(_ map:DeviceMapEntry) {removeMaps([map])}
+    func removeMaps(_ maps:[DeviceMapEntry]) {
+        guard canTransfer,!maps.isEmpty,let inventory=deviceMaps,
+              maps.allSatisfy({ candidate in candidate.removable && inventory.maps.contains(where:{$0.id==candidate.id && $0.removable}) }) else{return}
+        pendingWritePage=page
+        Task {
+            await run("remove-map",config:["port":port,"baud":baud,"mapIDs":maps.map(\.id),"indexHash":inventory.indexHash])
+            await run("list")
+        }
+    }
+    func verifyDeviceWrite() {
+        guard !busy,!port.isEmpty,let item=pendingDeviceWrite else{return}
+        Task {
+            await run("probe",config:["port":port])
+            guard error == nil,device?.supported == true else{return}
+            await run("verify",config:["port":port,"id":item.id,"baud":baud])
+            if error == nil {
+                await refreshDeviceMaps()
+                showDeviceMaps=true;page=pendingWritePage
+            }
+        }
+    }
     func backup() { Task { await run("backup",config:["port":port,"name":"Backup van \(device?.name ?? "GPS")"]) } }
     func restore(_ item: HistoryItem) {
         guard canTransfer && item.complete else { return }
@@ -277,9 +369,10 @@ struct FoundDevice {
         guard !busy else { return }
         let quiet=["list","ports"].contains(action)
         busy=true;self.action=action;fraction=nil
+        if ["restore","remove-map","add-map"].contains(action) {deviceMaps=nil;deviceMapsReadAt=nil;pendingDeviceWrite=nil}
         if !quiet { error=nil;log=[];status=action == "build" ? "Kaart voorbereiden…" : "Verbinding maken…" }
         defer {
-            if action == "restore" {device=nil}
+            if ["restore","remove-map","add-map"].contains(action) {device=nil;deviceMaps=nil;deviceMapsReadAt=nil}
             busy=false;self.action="";process=nil
         }
         let file=root.appendingPathComponent("request-\(UUID().uuidString).json")
@@ -311,6 +404,9 @@ struct FoundDevice {
             if !quiet && error == nil {
                 switch action {
                 case "restore": status="Kaart geschreven. Herstart de GPS, lees de apparaatinfo opnieuw en controleer de overdracht."
+                case "remove-map", "add-map": status="Aangepaste kaartset geschreven. Herstart de GPS en controleer de overdracht."
+                case "prepare-add-map": status="De kaartset is gecontroleerd en klaar om toe te voegen."
+                case "device-maps": status="Kaarten en vrije ruimte uit de GPS gelezen."
                 case "verify": status="Alle kaartbestanden zijn identiek teruggelezen."
                 case "backup": status="Volledige kaartbackup bewaard."
                 case "build": status="Kaart gebouwd en bewaard in de geschiedenis."
@@ -342,6 +438,16 @@ struct FoundDevice {
             device=FoundDevice(name:obj["name"] as? String ?? "GPS",productID:obj["productID"] as? Int ?? 0,
                                supported:obj["supported"] as? Bool ?? false,capacity:obj["capacity"] as? Int ?? 0,
                                message:obj["message"] as? String ?? "")
+        case "deviceMaps":
+            if let data=try? JSONSerialization.data(withJSONObject:obj) {
+                do {deviceMaps=try JSONDecoder().decode(DeviceMapInventory.self,from:data);deviceMapsReadAt=Date()}
+                catch {self.error="Kaartlijst lezen mislukt: \(error.localizedDescription)"}
+            }
+        case "additionPreview":
+            if let data=try? JSONSerialization.data(withJSONObject:obj) {
+                do {preparedMapAddition=try JSONDecoder().decode(MapAdditionPreview.self,from:data)}
+                catch {self.error="Kaartset controleren mislukt: \(error.localizedDescription)"}
+            }
         case "position":
             if let latitude=obj["latitude"] as? Double,let longitude=obj["longitude"] as? Double {
                 centerOnLocation(GeoPoint(longitude,latitude),title:"GPS-positie (laatst gemeld)")
@@ -351,6 +457,17 @@ struct FoundDevice {
                let item=try? JSONDecoder().decode(HistoryItem.self,from:data) {
                 history.removeAll{$0.id==item.id};history.insert(item,at:0);selectedID=item.id
                 if action == "build" { builtID=item.id;loadPreview(for:item) }
+                else if ["remove-map","add-map"].contains(action) {
+                    pendingDeviceWrite=item;page=pendingWritePage
+                    if action == "add-map",item.state == "written_restart_required" {
+                        selection=AreaSelection();drawing=false;builtID=nil
+                        previewTask?.cancel();mapPreview=nil;previewID=nil
+                    }
+                }
+                else if action == "verify",pendingDeviceWrite?.id==item.id {
+                    if item.state == "verified" {pendingDeviceWrite=nil}
+                    page = pendingWritePage
+                }
                 else { page = .history }
             }
         default: break

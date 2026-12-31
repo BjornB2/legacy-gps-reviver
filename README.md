@@ -19,8 +19,8 @@ may differ.*
 ## Features
 
 - Native SwiftUI/AppKit interface with MapKit preview and worldwide place search.
-- Select a rectangle, circle or straight-edged polygon; drag edges/corners to
-  resize, or the center of a circle to move it. Coordinate entry is optional.
+- Select a rectangle and drag its edges or corners to resize it. Coordinate
+  entry is optional. Rectangles match the opaque footprint of eMap detail maps.
 - Independent information/POI switches grouped into Land and Water, plus three detail levels.
 - Exact clipping of vector lines and areas to the selected shape, including holes.
 - International OpenStreetMap data, including OpenSeaMap seamark tags.
@@ -30,6 +30,10 @@ may differ.*
   on actual builds and refined by comparable recent maps from the same region.
 - Save each compiled IMG together with selection, options, source date and hashes.
 - Serial device identification; eMap map upload, full used-map backup and restore.
+- Read loaded map names, space usage and rectangular extents directly from the GPS.
+- Add named maps while retaining the maps already on the GPS, within the available space.
+- Show device map areas, names and sizes on the overview map.
+- Select and remove one or several loaded maps, retaining the others and a recovery copy.
 - Separate written, restart-required and byte-verified states.
 - Dutch, English, French, German and Spanish; follows macOS or choose a language in Settings.
 - Universal 2 Swift executable: arm64 and x86_64 in one `.app`.
@@ -131,19 +135,31 @@ USB-C-to-USB-A adapter or hub. The app does not install adapter drivers.
    macOS driver instructions. Close other software using the same port.
 
 No GPS connection is required to select areas, build maps or browse map history.
-Sending a map replaces the supplementary detail-map set; make a backup first.
+Adding a built map preserves the existing maps. The app reads the GPS, checks the combined size and keeps a local recovery copy before writing. Restoring a backup remains an explicit replacement operation.
+
+## Several maps, one data card
+
+![Multiple named maps on the overview map, using a public Lisbon demo inventory](website/assets/device-maps.png)
+
+Add a map without replacing the others, as long as the combined set fits. Give each
+map a name, see its rectangular coverage and size on the overview, and select one
+or several maps for deletion in **GPS Device**. Names, bounds and available space
+come from the connected GPS, rather than local history. After writing, restart and
+verify to refresh the inventory. Backup restoration explicitly replaces the set.
+
+*The screenshot uses an illustrative device inventory in Lisbon, Portugal.
+It contains no personal location or actual connected-device data.*
 
 ## Use
 
-1. Find a place, choose a shape and draw the area. For polygons, click vertices
-   and double-click or choose **Close Polygon**. Drag an existing vertex to adjust it.
+1. Find a place and draw a rectangle. Drag its edges or corners to resize it, or drag inside to move the whole area.
 2. Choose detail and information switches under **Land** and **Water**. Buildings require **Fine**.
 3. Build the map. Actual compiled size appears afterward; oversize maps are refused.
 4. Open **GPS Device**, choose the USB serial port and read device info. The
    device's serial interface must be set to **GARMIN**, not NMEA.
-5. Make a backup if you do not already have the current map locally.
-6. Send a built/history map; confirm replacement of the supplementary map set.
-7. Restart the GPS, select that version in history and run the complete verification.
+5. Choose **Add to GPS**, enter a map name and review the combined size and remaining space. Existing maps are retained and a recovery copy is saved locally.
+6. Restart the GPS and choose **GPS restarted — verify**. The app reads the written files back and refreshes the device inventory.
+7. Enable **Show maps on GPS** to see rectangular footprints, names, sizes and delete controls. In **GPS Device**, select several maps and choose **Delete selection** to remove them together. The remaining set is written once; restart and verify afterward.
 
 During a transfer the GPS can display **Transferring**. The app records the phase
 and confirmed bytes in `restore-result.json`, retaining previous attempts under
@@ -169,7 +185,7 @@ Paths, nature/parks, all water layers, buildings and other POIs start off. Switc
 there are no map-type presets. Existing drafts/history keep their saved choices.
 Resize an existing selection directly on the map: corner/edge handles work
 without entering drawing mode. Drag away from the boundary to pan normally.
-Circles expose radius and center handles; polygon edges and vertices move too.
+Old circular or polygonal recipes open as their enclosing rectangle for new builds.
 Escape cancels an active edit. Editing is disabled while an operation is busy.
 
 ## Worldwide sources
@@ -184,7 +200,7 @@ available disk space before starting.
 
 Osmium's smart extraction keeps complete ways and multipolygon members; category
 filtering happens locally. The existing exact clip then cuts vectors to the
-rectangle, circle or polygon. Selection cuts are cached independently of detail
+selected rectangle. Selection cuts are cached independently of detail
 and POI filters. Source regions, URLs, modification dates and SHA-256 values are
 saved with each map. **Update extract** refreshes source data explicitly;
 leave it off to reuse the saved datasets without another network request.

@@ -34,7 +34,7 @@ project, app = map(Path, sys.argv[1:])
 (app/'Contents/Resources/Runtime.json').write_text(json.dumps({'python':str(project/'.venv/bin/python')}))
 plist = {'CFBundleIdentifier':'org.legacygpsreviver.app', 'CFBundleName':'Legacy GPS Reviver',
          'CFBundleDisplayName':'Legacy GPS Reviver','CFBundleExecutable':'LegacyGPSReviver',
-         'CFBundleShortVersionString':'0.1.0','CFBundleVersion':'1','CFBundlePackageType':'APPL',
+         'CFBundleShortVersionString':'0.2.0','CFBundleVersion':'2','CFBundlePackageType':'APPL',
          'CFBundleDevelopmentRegion':'nl','CFBundleLocalizations':['nl','en','fr','de','es'],
          'LSMinimumSystemVersion':'26.0','NSHighResolutionCapable':True,
          'NSLocationUsageDescription':'Je locatie gebruiken om de kaart naar je huidige positie te verplaatsen. Alleen wanneer je op Mijn locatie klikt.',

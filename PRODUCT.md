@@ -17,7 +17,7 @@ profile and information categories, build a compact map for an 8 MB Garmin
 eMap, send it and can restore previous versions.
 
 ## Capabilities and constraints
-Confirmed shapes: rectangle, circle and polygon with straight line segments.
+Current selection: rectangle only. Older circular/polygonal recipes remain readable and normalize to an enclosing rectangle for new builds, matching opaque eMap tile coverage.
 International OpenStreetMap data, including OpenSeaMap seamark tags.
 Worldwide coverage varies; water profile is not an official hydrographic chart.
 Device uses old Garmin vector types and Latin-1 labels, not modern BlueChart.

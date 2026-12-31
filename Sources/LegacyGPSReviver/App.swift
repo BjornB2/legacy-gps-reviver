@@ -12,12 +12,13 @@ func T(_ text: String) -> String {L10n.tr(text)}
 @main struct ReviverApp: App {
     @NSApplicationDelegateAdaptor(ReviverDelegate.self) private var delegate
     @ViewState<AppModel> private var model=AppModel()
+    @ViewState<UpdateController> private var updates=UpdateController()
     @ObservedObject private var menu=MenuState.shared
     @AppStorage("accent") private var accent="blue"
     @AppStorage("appLanguage") private var language="system"
     init() {
         if let path=ProcessInfo.processInfo.environment["REVIVER_PUBLIC_DEMO"] {
-            do {try PublicDemo.run(path:path);exit(0)}
+            do {try PublicDemo.run(path:path)}
             catch {fputs("PUBLIC DEMO FAIL: \(error)\n",stderr);exit(1)}
         }
         if ProcessInfo.processInfo.environment["REVIVER_LOCALIZATION_CHECK"] == "1" {
@@ -27,6 +28,10 @@ func T(_ text: String) -> String {L10n.tr(text)}
         if ProcessInfo.processInfo.environment["REVIVER_SELECTION_CHECK"] == "1" {
             do {try SelectionCheck.run();exit(0)}
             catch {fputs("HEADLESS SELECTION FAIL: \(error)\n",stderr);exit(1)}
+        }
+        if let path=ProcessInfo.processInfo.environment["REVIVER_DEVICE_VIEW_CHECK"] {
+            do {try DeviceViewCheck.run(path:path);exit(0)}
+            catch {fputs("HEADLESS DEVICE FAIL: \(error)\n",stderr);exit(1)}
         }
         if let path=ProcessInfo.processInfo.environment["REVIVER_RENDER_CHECK"] {
             do {try PreviewCheck.run(path:path);exit(0)}
@@ -38,10 +43,26 @@ func T(_ text: String) -> String {L10n.tr(text)}
             ContentView(model:model).tint(accentColor)
                 .environment(\.locale,L10n.locale).id(language)
                 .background(WindowFocusFix())
+                .task {
+                    try? await Task.sleep(for:.seconds(8))
+                    guard !Task.isCancelled else{return}
+                    await updates.check(manual:false)
+                }
+                .alert(updates.title,isPresented:$updates.showingAlert) {
+                    if updates.release != nil {
+                        Button(T("Open downloadpagina")){updates.openDownload()}
+                        Button(T("Sla deze versie over")){updates.skip()}
+                        Button(T("Later"),role:.cancel){}
+                    } else {Button(T("OK"),role:.cancel){}}
+                } message: {Text(updates.message)}
         }
         .defaultSize(width:1360,height:840)
         .windowResizability(.contentMinSize)
         .commands {
+            CommandGroup(after:.appInfo) {
+                Button(T("Zoek naar updates…")){Task {await updates.check(manual:true)}}
+                    .disabled(updates.checking || menu.busy)
+            }
             SidebarCommands()
             InspectorCommands()
             ToolbarCommands()
@@ -74,7 +95,7 @@ func T(_ text: String) -> String {L10n.tr(text)}
 
 final class ReviverDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard MenuState.shared.busy && MenuState.shared.operation == "restore" else {return .terminateNow}
+        guard MenuState.shared.busy && ["restore","remove-map","add-map"].contains(MenuState.shared.operation) else {return .terminateNow}
         let alert=NSAlert();alert.messageText=T("De kaartoverdracht loopt nog")
         alert.informativeText=T("Laat de overdracht afronden voordat je de app afsluit. Anders kan de kaartset onvolledig achterblijven.")
         alert.addButton(withTitle:T("Laat overdracht afronden"));alert.runModal()
@@ -89,6 +110,7 @@ struct PreferencesView: View {
     @AppStorage("baud") private var baud=115200
     @AppStorage("accent") private var accent="blue"
     @AppStorage("appLanguage") private var language="system"
+    @AppStorage("automaticallyCheckForUpdates") private var automaticUpdates=true
     var body: some View {
         TabView(selection:$model.settingsTab) {
             Form {
@@ -105,7 +127,8 @@ struct PreferencesView: View {
                     Text(T("Oranje")).tag("orange");Text(T("Paars")).tag("purple")
                 }
                 LabeledContent(T("Weergave"),value:T("Volgt macOS"))
-                LabeledContent(T("App"),value:T("Legacy GPS Reviver · 0.1.0"))
+                LabeledContent(T("App"),value:"Legacy GPS Reviver · \(Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "0.2.0")")
+                Toggle(T("Automatisch naar updates zoeken"),isOn:$automaticUpdates)
                 Text(T("New maps for legacy Garmin GPS devices.")).foregroundStyle(.secondary)
                 Text(T("Onafhankelijk open-sourceproject. Niet verbonden aan of goedgekeurd door Garmin."))
                     .font(.caption).foregroundStyle(.secondary)
@@ -136,7 +159,7 @@ struct PreferencesView: View {
         }.padding(Space.sm).frame(width:580,height:tabHeight).fixedSize()
     }
     private var tabHeight: CGFloat {
-        switch model.settingsTab {case "sources": 300;case "connection": 212;default: 320}
+        switch model.settingsTab {case "sources": 300;case "connection": 212;default: 350}
     }
 }
 

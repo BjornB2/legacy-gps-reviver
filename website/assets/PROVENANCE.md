@@ -27,3 +27,9 @@ paths, serial-device identifiers and runtime map files are not included.
   https://github.com/primer/octicons/blob/main/icons/mark-github-16.svg .
   Used inline in the header/footer; accompanying MIT text is retained in
   `octicons-LICENSE.txt`. GitHub branding remains GitHub's trademark.
+
+- `device-maps.png`: genuine app window capture using an isolated, synthetic GPS
+  inventory of three public Lisbon areas. Names, storage figures and footprints
+  are demonstration fixtures, not a readout from a connected GPS. The MapKit
+  background and attribution are preserved. No personal location service, serial
+  connection, device identifier, real user history or photo metadata is included.

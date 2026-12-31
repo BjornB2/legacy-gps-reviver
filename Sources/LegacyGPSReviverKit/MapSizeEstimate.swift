@@ -8,8 +8,8 @@ public struct MapSizeEstimate: Sendable {
     public let usesNearbyMap: Bool
 }
 
-/// A pre-download planning heuristic, not a capacity guarantee. Baselines are
-/// actual builds of the current style; density varies substantially worldwide.
+/// A pre-download planning heuristic, not a capacity guarantee. Measured
+/// baselines and comparable local builds estimate density; regions vary widely.
 public enum MapSizer {
     private static let overhead=4096.0
     private static let calibrationArea=12.084146490947115
@@ -38,13 +38,38 @@ public enum MapSizer {
         var density=(baseline-overhead)/calibrationArea/max(0.1,score(standard))
         var nearby=false
         let origin=GeoPoint(first[0],first[1])
-        for item in history {
-            guard item.complete,let old=item.config,old.styleVersion==recipe.styleVersion,old.detail==recipe.detail,
-                  let area=item.areaKm2,area>0,let point=old.geometry.first,point.count==2,
-                  origin.distance(to:GeoPoint(point[0],point[1]))<30_000,
-                  areaKm2/area>0.1,areaKm2/area<10,score(old)>0,Double(item.size)>overhead else{continue}
-            density=(Double(item.size)-overhead)/area/score(old);nearby=true;break
+        // Styles 2...6 changed label assignment, not the underlying geometry
+        // encoding. Actual comparable builds stayed close in size. Older builds
+        // remain estimates only: MapRecipe.hasSameContents still rejects them
+        // for exact-size reuse, preview selection and sending.
+        func comparableStyle(_ version:Int)->Bool {
+            version==recipe.styleVersion || ((2...6).contains(version) && (2...6).contains(recipe.styleVersion))
         }
+        let currentCategories=Set(recipe.categories)
+        var best:(cost:Double,created:String,density:Double)?
+        for item in history {
+            guard item.complete,item.origin=="local_build",let old=item.config,
+                  comparableStyle(old.styleVersion),old.detail==recipe.detail,
+                  let area=item.areaKm2,area.isFinite,area>0,let point=old.geometry.first,point.count==2,
+                  score(old)>0,Double(item.size)>overhead else{continue}
+            let distance=origin.distance(to:GeoPoint(point[0],point[1]))
+            let ratio=areaKm2/area
+            guard distance<30_000,ratio>0.1,ratio<10 else{continue}
+            let oldCategories=Set(old.categories)
+            let union=Double(currentCategories.union(oldCategories).count)
+            let difference=1-Double(currentCategories.intersection(oldCategories).count)/max(1,union)
+            let sameGeometry=old.geometry==recipe.geometry
+            // Match content and footprint before recency. A recent small urban
+            // sample with buildings is a poor reference for a large mixed area.
+            let versionPenalty=old.styleVersion==recipe.styleVersion ? 0.0 : 0.25
+            let footprintBonus=sameGeometry ? 2.0 : 0.0
+            let contentPenalty=4*difference+abs(log(score(old)/currentScore))
+            let cost=contentPenalty+abs(log(ratio))+distance/30_000+versionPenalty-footprintBonus
+            if best == nil || cost<best!.cost || (cost==best!.cost && item.created>best!.created) {
+                best=(cost,item.created,(Double(item.size)-overhead)/area/score(old))
+            }
+        }
+        if let best {density=best.density;nearby=true}
         let net=areaKm2*currentScore*density
         // Wider range without a comparable local map. This interval is an
         // indication, not a statistical confidence interval or hard bound.

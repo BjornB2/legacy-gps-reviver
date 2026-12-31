@@ -87,3 +87,36 @@ private func sampleRecipe(_ profile: String="land", _ detail: String="balanced")
     let b=try #require(MapSizer.estimate(second,areaKm2:12))
     #expect(a.likely==b.likely)
 }
+
+
+@Test func labelStyleUpdateRetainsUsefulSizeCalibrationWithoutReusingOldBuild() throws {
+    var current=sampleRecipe("water","full")
+    current.styleVersion=6
+    var previous=current;previous.styleVersion=5
+    // Actual comparable large-map measurements before/after the label update.
+    let historical=HistoryItem(id:"previous",path:"",name:"Previous",size:7247872,complete:true,created:"2026-12-31",origin:"local_build",state:"built",config:previous,areaKm2:2009.65)
+    let estimate=try #require(MapSizer.estimate(current,areaKm2:2009.65,history:[historical]))
+    #expect(estimate.usesNearbyMap)
+    #expect(abs(estimate.likely-7262208)<7262208/20)
+    #expect(!current.hasSameContents(as:previous))
+}
+
+@Test func calibrationChoosesMatchingContentsInsteadOfFirstRecentMap() throws {
+    let recipe=sampleRecipe("water","full")
+    var different=recipe;different.categories.append("buildings")
+    let recent=HistoryItem(id:"recent",path:"",name:"Other contents",size:600000,complete:true,created:"2026-12-31",origin:"local_build",state:"built",config:different,areaKm2:12)
+    let matching=HistoryItem(id:"matching",path:"",name:"Same contents",size:70000,complete:true,created:"2026-12-30",origin:"local_build",state:"built",config:recipe,areaKm2:12)
+    let forward=try #require(MapSizer.estimate(recipe,areaKm2:12,history:[recent,matching]))
+    let reverse=try #require(MapSizer.estimate(recipe,areaKm2:12,history:[matching,recent]))
+    #expect(abs(forward.likely-70000)<=1)
+    #expect(forward.likely==reverse.likely)
+}
+
+@Test func unknownStyleChangesAndForeignBackupsAreNotSizeCalibration() throws {
+    var current=sampleRecipe();current.styleVersion=7
+    var old=current;old.styleVersion=6
+    let oldMap=HistoryItem(id:"old",path:"",name:"Old",size:70000,complete:true,created:"",origin:"local_build",state:"built",config:old,areaKm2:12)
+    let backup=HistoryItem(id:"backup",path:"",name:"Backup",size:8000000,complete:true,created:"",origin:"device_backup",state:"built",config:current,areaKm2:12)
+    let estimate=try #require(MapSizer.estimate(current,areaKm2:12,history:[oldMap,backup]))
+    #expect(!estimate.usesNearbyMap)
+}

@@ -22,7 +22,10 @@ enum PublicDemo {
             do {try await render(path:path);exit(0)}
             catch {fputs("PUBLIC DEMO FAIL: \(error)\n",stderr);exit(1)}
         }
-        NSApplication.shared.run()
+        // Let SwiftUI own the normal application event loop, including MapKit's
+        // rendering and window-update callbacks, while this task captures only
+        // the isolated demo window.
+
     }
     private static func render(path:String) async throws {
         try await Task.sleep(for:.milliseconds(200))
@@ -35,7 +38,23 @@ enum PublicDemo {
         model.apply(config);model.previewID=history.first!.id
         model.mapPreview=try JSONDecoder().decode(MapPreview.self,from:Data(contentsOf:URL(fileURLWithPath:history.first!.path).appendingPathComponent("preview.json")))
         model.focusSelection();model.status="Kaart gebouwd en bewaard in de geschiedenis."
-        let controller=NSHostingController(rootView:ContentView(model:model).environment(\.locale,L10n.locale).environment(\.controlActiveState,.active).preferredColorScheme(.light))
+        let deviceMapDemo=ProcessInfo.processInfo.environment["REVIVER_DEMO_DEVICE_MAPS"] == "1"
+        if deviceMapDemo {
+            // Deliberately synthetic public inventory, never connected to a GPS.
+            let maps=[
+                DeviceMapEntry(id:"demo-west",name:"Belém",size:120_000,allocatedSize:121_856,removable:true,bounds:.init(west:-9.225,south:38.692,east:-9.185,north:38.718)),
+                DeviceMapEntry(id:"demo-centre",name:"Lisbon centre",size:240_000,allocatedSize:241_664,removable:true,bounds:.init(west:-9.165,south:38.703,east:-9.125,north:38.738)),
+                DeviceMapEntry(id:"demo-east",name:"Parque das Nações",size:160_000,allocatedSize:161_792,removable:true,bounds:.init(west:-9.115,south:38.748,east:-9.075,north:38.785))
+            ]
+            model.device=FoundDevice(name:"eMap Software Version 2.90",productID:111,supported:true,capacity:8_388_608,message:"Kaartupload, backup en herstel getest")
+            model.deviceMaps=DeviceMapInventory(capacity:8_388_608,used:530_432,free:7_858_176,sharedBytes:5120,maps:maps,indexHash:"public-demo")
+            model.showDeviceMaps=true;model.showInspector=false
+            model.selection=AreaSelection();model.mapPreview=nil;model.previewID=nil
+            model.mapTarget=MKCoordinateRegion(center:.init(latitude:38.738,longitude:-9.15),latitudinalMeters:15_000,longitudinalMeters:20_000)
+            model.mapTargetID=UUID();model.status=""
+        }
+        NSApp.appearance=NSAppearance(named:ProcessInfo.processInfo.environment["REVIVER_DEMO_DARK"] == "1" ? .darkAqua : .aqua)
+        let controller=NSHostingController(rootView:ContentView(model:model).environment(\.locale,L10n.locale).environment(\.controlActiveState,.active).preferredColorScheme(ProcessInfo.processInfo.environment["REVIVER_DEMO_DARK"] == "1" ? .dark : .light))
         let window=PublicDemoWindow(contentRect:NSRect(x:40,y:40,width:1440,height:940),styleMask:[.titled,.resizable],backing:.buffered,defer:false)
         window.isReleasedWhenClosed=false;window.contentViewController=controller
         window.title=T(model.page.title)
@@ -52,10 +71,14 @@ enum PublicDemo {
             try process.run();process.waitUntilExit()
             guard process.terminationStatus==0 else {throw AppFailure.message("Demo window capture failed")}
         }
+        NSApp.activate(ignoringOtherApps:true);window.makeKeyAndOrderFront(nil)
+        try await Task.sleep(for:.milliseconds(600))
         try capture(path)
-        model.page = .history
-        try await Task.sleep(for:.seconds(2))
-        try capture(URL(fileURLWithPath:path).deletingLastPathComponent().appendingPathComponent("history.png").path)
+        if !deviceMapDemo {
+            model.page = .history
+            try await Task.sleep(for:.seconds(2))
+            try capture(URL(fileURLWithPath:path).deletingLastPathComponent().appendingPathComponent("history.png").path)
+        }
         window.orderOut(nil)
         print("PUBLIC DEMO captured in background")
     }

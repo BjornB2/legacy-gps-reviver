@@ -54,6 +54,7 @@ struct ContentView: View {
             else { SnapshotRunner.runIfRequested(model:model,openSettings:openSettings) }
         }
         .sheet(item:$model.sendCandidate) { item in TransferConfirmation(model:model,item:item) }
+        .sheet(item:$model.removeCandidate) { map in DeviceMapRemovalConfirmation(model:model,map:map) }
         .sheet(isPresented:$model.showingLog) { LogView(model:model) }
         .onExitCommand { model.drawing=false }
     }
@@ -83,19 +84,23 @@ struct ContentView: View {
                 .padding(.trailing,10).padding(.bottom,92)
             }
             .overlay(alignment:.topTrailing) {
-                if model.mapPreview != nil,model.built?.id == model.previewID {
-                    Toggle(T("Kaartvoorbeeld"),isOn:$model.showPreview)
-                        .toggleStyle(.switch).controlSize(.small)
-                        .help(T("Kaartinhoud van de laatste build. Geen exacte weergave van het Garmin-scherm."))
-                        .padding(Space.sm).background(.regularMaterial,in:RoundedRectangle(cornerRadius:8))
-                        .padding(Space.lg)
-                }
+                VStack(alignment:.trailing,spacing:Space.sm) {
+                    if model.mapPreview != nil,model.built?.id == model.previewID {
+                        Toggle(T("Kaartvoorbeeld"),isOn:$model.showPreview)
+                            .help(T("Kaartinhoud van de laatste build. Geen exacte weergave van het Garmin-scherm."))
+                    }
+                    Toggle(T("Toon kaarten op GPS"),isOn:Binding(get:{model.showDeviceMaps},set:{model.setDeviceMapsVisible($0)}))
+                        .help(T("Rechthoekige kaartgrenzen uit de GPS"))
+                        .disabled(model.busy)
+                }.toggleStyle(.switch).controlSize(.small)
+                    .padding(Space.sm).background(.regularMaterial,in:RoundedRectangle(cornerRadius:8))
+                    .padding(Space.lg)
             }
             .overlay(alignment:.topLeading) {
                 if model.drawing {
                     HStack(spacing:Space.md) {
                         Image(systemName:model.selection.shape.symbol)
-                        Text(T(model.selection.shape == .polygon ? "Klik de hoekpunten. Dubbelklik om te sluiten." : model.selection.shape == .circle ? "Sleep van het middelpunt naar de rand." : "Sleep tussen twee tegenoverliggende hoeken."))
+                        Text(T("Sleep tussen twee tegenoverliggende hoeken."))
                         Button(T("Gereed")) { model.drawing=false }
                     }
                     .padding(Space.md).background(.regularMaterial,in:RoundedRectangle(cornerRadius:12))
@@ -133,23 +138,14 @@ struct MapInspector: View {
             Form {
                 Section(T("Gebied")) {
                     TextField(T("Kaartnaam"),text:$model.name).onChange(of:model.name){model.persist()}
-                    Picker(T("Vorm"),selection:Binding(get:{model.selection.shape},set:{model.changeShape($0)})) {
-                        ForEach(SelectionShape.allCases,id:\.self){Text(T($0.title)).tag($0)}
-                    }.pickerStyle(.segmented).labelsHidden()
                     HStack {
                         Text(T(model.selection.isReady ? model.selection.areaKm2.formatted(.number.locale(L10n.locale).precision(.fractionLength(1)))+" km²" : "Nog geen gebied"))
                             .monospacedDigit().foregroundStyle(.secondary)
                         Spacer()
                         Button(T(model.drawing ? "Stop tekenen" : "Teken gebied")) { model.drawing.toggle() }
                     }
-                    if model.selection.shape == .polygon && model.drawing {
-                        HStack {
-                            Button(T("Punt terug"),systemImage:"arrow.uturn.backward"){model.undoPoint()}.disabled(model.selection.vertices.isEmpty)
-                            Button(T("Sluit veelhoek")){model.finishPolygon()}.disabled(model.selection.vertices.count<3)
-                        }
-                    }
                     if model.selection.isReady {
-                        Text(T(model.selection.shape == .circle ? "Sleep de rand om de grootte aan te passen, of het middelpunt om te verplaatsen." : "Sleep de randen of hoekpunten om het gebied aan te passen."))
+                        Text(T("Sleep de randen of hoekpunten om het gebied aan te passen."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Button(T("Coördinaten…")){showCoordinates=true}
@@ -194,9 +190,21 @@ struct MapInspector: View {
             Divider()
             VStack(alignment:.leading,spacing:Space.sm) {
                 sizeSummary
+                Divider()
+                HStack {
+                    Text(T("Vrij op GPS")).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(model.deviceMaps.map{megabytes($0.free)} ?? T("—"))
+                        .monospacedDigit()
+                }.font(.caption)
+                if model.pendingDeviceWrite != nil {
+                    Text(T("Zet de GPS uit en weer aan voordat je controleert.")).font(.caption).foregroundStyle(.secondary)
+                    Button(T("GPS is herstart — controleer"),systemImage:"checkmark.shield"){model.verifyDeviceWrite()}
+                        .disabled(model.busy || model.port.isEmpty)
+                }
                 if let built=model.built {
-                    Button(T("Stuur naar GPS…"),systemImage:"arrow.up.doc"){model.sendCandidate=built}
-                        .frame(maxWidth:.infinity).disabled(!model.canTransfer)
+                    Button(T("Voeg toe aan GPS…"),systemImage:"arrow.up.doc"){model.sendCandidate=built}
+                        .frame(maxWidth:.infinity).disabled(model.busy)
                 }
                 Button {model.buildMap()} label: {
                     Label(T("Bouw kaart"),systemImage:"map.fill").fontWeight(.semibold).foregroundStyle(.primary)

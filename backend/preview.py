@@ -7,6 +7,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from shapely.geometry import LineString, Polygon
 from geometry import tags, selection, world_parts
+from styles import label_category
 
 
 def predicate(expression):
@@ -87,8 +88,7 @@ def make_preview(source,style,config):
         else:
             geometry=quantize(coords,True)
             if len(geometry)<4:return
-        name=values.get('name') or values.get('ref') or ''
-        if not name and values.get('seamark:type'):name=values['seamark:type'].replace('_',' ')
+        name=(values.get('name') or values.get('seamark:name') or values.get('ref') or '') if label_category(kind,rule[0]) else ''
         features.append({'kind':kind,'code':rule[0],'resolution':rule[1],
                          'name':name,'coordinates':geometry,
                          'holes':[q for h in holes if len(q:=quantize(h,True))>=4]})

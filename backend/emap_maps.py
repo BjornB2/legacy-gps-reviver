@@ -60,17 +60,28 @@ def extract(image):
 class Card:
     def __init__(self,port,baud):
         self.phys=ReliableLink(port)
-        self.phys.packet_pause=.025
-        self.phys.synchronize()
-        self.gps=garmin.Garmin(self.phys)
-        if self.gps.product_id!=111:raise ValueError('Only the tested eMap product 111 is supported')
-        self.properties=self.gps.get_memory_properties()
-        if self.properties.mem_region!=10:raise ValueError('Not supplementary-map region 10')
-        self.tx=EMapTransmission(self.gps)
-        self.tx.set_baudrate(baud)
-        self.phys.packet_pause=0
-        self.baud=baud
         self.wrote=False
+        self.tx=None
+        try:
+            self.phys.packet_pause=.025
+            self.phys.synchronize()
+            self.gps=garmin.Garmin(self.phys)
+            if self.gps.product_id!=111:raise ValueError('Only the tested eMap product 111 is supported')
+            self.properties=self.gps.get_memory_properties()
+            if self.properties.mem_region!=10:raise ValueError('Not supplementary-map region 10')
+            self.tx=EMapTransmission(self.gps)
+            self.tx.set_baudrate(baud)
+            self.phys.packet_pause=0
+            self.baud=baud
+        except BaseException:
+            # Read-only cancellation can arrive during serial negotiation too.
+            # Close the port and restore the usual UART rate where possible.
+            try:
+                if self.tx is not None:self.close()
+                else:self.phys.close()
+            except BaseException:
+                self.phys.close()
+            raise
     def close(self):
         try:
             if not self.wrote:

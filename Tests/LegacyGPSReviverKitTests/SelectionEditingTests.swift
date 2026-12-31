@@ -54,3 +54,40 @@ private func rectangle() -> AreaSelection {
     #expect(moved.isReady && moved.areaKm2>originalArea)
     #expect(moved.areaKm2<10000)
 }
+
+@Test func rectangleBodyDragTranslatesAllCornersWithoutResizing() {
+    let original=rectangle()
+    let moved=original.moving(.body,to:GeoPoint(4.7,52.8),from:GeoPoint(4.5,52.5))
+    #expect(moved.shape == .rectangle && moved.isReady)
+    for index in 0..<4 {
+        #expect(abs(moved.vertices[index].longitude-original.vertices[index].longitude-0.2)<1e-10)
+        #expect(abs(moved.vertices[index].latitude-original.vertices[index].latitude-0.3)<1e-10)
+    }
+    #expect(abs((moved.vertices[1].longitude-moved.vertices[0].longitude)-1)<1e-10)
+    #expect(abs((moved.vertices[2].latitude-moved.vertices[1].latitude)-1)<1e-10)
+    #expect(original.vertices[0]==GeoPoint(4,52))
+    #expect(original.moving(.body,to:GeoPoint(4.7,52.8))==original)
+}
+
+@Test func rectangleBodyDragWrapsTheDateLineAndKeepsShortSpan() {
+    var original=AreaSelection();original.draw(from:GeoPoint(179.8,10),to:GeoPoint(-179.8,11))
+    let moved=original.moving(.body,to:GeoPoint(-179.95,10.6),from:GeoPoint(179.95,10.5))
+    #expect(moved.isReady)
+    #expect(abs(moved.vertices[0].longitude-179.9)<1e-10)
+    #expect(abs(moved.vertices[1].longitude - -179.7)<1e-10)
+    #expect(abs(moved.vertices[0].latitude-10.1)<1e-10)
+    #expect(abs((moved.vertices[2].latitude-moved.vertices[1].latitude)-1)<1e-10)
+    #expect(moved.areaKm2<10000)
+    #expect(moved.containsInterior(GeoPoint(-179.9,10.6)))
+    #expect(!moved.containsInterior(GeoPoint(0,10.6)))
+}
+
+@Test func rectangleBodyDragRejectsAnInvalidWholeSelectionAtomically() {
+    let original=rectangle()
+    #expect(original.moving(.body,to:GeoPoint(4.5,88.8),from:GeoPoint(4.5,52.5))==original)
+    #expect(original.moving(.body,to:GeoPoint(.nan,52),from:GeoPoint(4.5,52.5))==original)
+    #expect(original.moving(.body,to:GeoPoint(4.6,52.6),from:GeoPoint(.infinity,52.5))==original)
+    #expect(original.containsInterior(GeoPoint(4.5,52.5)))
+    #expect(!original.containsInterior(GeoPoint(4,52.5)))
+    #expect(!original.containsInterior(GeoPoint(3.9,52.5)))
+}
