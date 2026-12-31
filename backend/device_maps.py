@@ -374,3 +374,56 @@ def check_prepared_add(card,root,path,expected_hash):
     if current['indexHash']!=expected_hash:raise ValueError('De kaartinhoud is gewijzigd. Lees de geladen kaarten opnieuw uit.')
     if len(image)>card.properties.mem_size:raise ValueError('De voorbereide kaartset past niet op deze datakaart.')
     return preparation
+
+
+def assemble_set(root,entries,baseline,path,java,compiler):
+    """Offline exact-set assembly; no device or capacity query."""
+    image=None;provenance=[];entry_ids=set()
+    for entry in entries:
+        if entry.get('removed'):continue
+        ident=entry.get('id','')
+        if not ident or ident in entry_ids:raise ValueError('Elke kaartsetregel moet een unieke ID hebben.')
+        entry_ids.add(ident);name=valid_map_name(entry.get('name',''))
+        source_id=entry.get('snapshotID');device_id=entry.get('deviceMapID')
+        if source_id:
+            source=Path(root)/'history'/source_id
+            if source.parent.resolve()!=(Path(root)/'history').resolve():raise ValueError('Ongeldige kaartverwijzing.')
+            _,candidate,_=load_snapshot(source)
+            if device_id:
+                files=extract(candidate);ids={n.split('.')[0] for n in files if n.endswith('.TRE')}
+                if device_id not in ids:raise ValueError('Kaart ontbreekt in de ingeladen kaartset.')
+                members={n:v for n,v in files.items() if n.split('.')[0]==device_id or (n.split('.')[0] not in ids and not n.endswith('.MPS'))}
+                members.update({n:filtered_mps(v,{device_id})for n,v in files.items()if n.endswith('.MPS')})
+                candidate=pack_for_compiler(candidate,members)
+        elif device_id and baseline:
+            _,original,files=load_snapshot(baseline)
+            if not all(device_id+'.'+ext in files for ext in ('TRE','RGN','LBL')):raise ValueError('Kaart ontbreekt in de ingeladen kaartset.')
+            ids={n.split('.')[0] for n in files if n.endswith('.TRE')}
+            members={n:v for n,v in files.items() if n.split('.')[0]==device_id or (n.split('.')[0] not in ids and not n.endswith('.MPS'))}
+            members.update({n:filtered_mps(v,{device_id})for n,v in files.items()if n.endswith('.MPS')})
+            candidate=pack_for_compiler(original,members)
+        else:raise ValueError('Een kaartsetregel mist zijn bronkaart.')
+        image,map_ids=combine_images(image,candidate,name,Path(path)/('part-'+str(len(provenance))),java,compiler,2**31-1)
+        provenance.append({'entryID':ident,'name':name,'mapIDs':map_ids,'snapshotID':source_id,'deviceMapID':device_id})
+    empty=image is None
+    if empty:
+        # Compile an empty source through the already-tested last-map path.
+        work=Path(path)/'empty';work.mkdir(parents=True,exist_ok=True)
+        source=work/'empty.osm';source.write_text('<osm version="0.6"><bounds minlat="0" minlon="0" maxlat="0.01" maxlon="0.01"/></osm>')
+        subprocess.run([str(java),'-jar',str(compiler),'--gmapsupp','--transparent','--mapname='+EMPTY_TILE,'--output-dir='+str(work),str(source)],check=True,capture_output=True,timeout=240)
+        image=(work/'gmapsupp.img').read_bytes()
+    target=Path(path)/'set.img';atomic(target,image);import_image(target,path)
+    save(Path(path)/'card.json',{'name':'Kaartset','created':stamp(),'mapSetEntries':provenance,'emptyCard':empty})
+    return {'preparedID':Path(path).name,'totalSize':len(image),'mapCount':sum(len(v['mapIDs'])for v in provenance),'entryMapIDs':{v['entryID']:v['mapIDs']for v in provenance}}
+
+
+def write_set(card,path,root):
+    from emap_maps import restore
+    _,image,files=load_snapshot(path)
+    if len(image)>card.properties.mem_size:raise ValueError('De volledige kaartset past niet op deze datakaart.')
+    metadata_path=Path(path)/'card.json'
+    metadata=json.loads(metadata_path.read_text()) if metadata_path.is_file() else {}
+    restore(card,path)
+    if metadata.get('emptyCard'):
+        _,ds,_=index(image)
+        save(Path(root)/'empty-card.json',{'indexHash':sha(image[:ds]),'metadata':{n:sha(v)for n,v in files.items()if n.endswith('.MPS')},'files':{n:sha(v)for n,v in files.items()}})

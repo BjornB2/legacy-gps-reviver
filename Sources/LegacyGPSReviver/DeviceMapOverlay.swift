@@ -81,7 +81,7 @@ private struct DeviceMapCardRow: View {
                 HStack(spacing:6) {
                     Text(map.name).font(.caption2.weight(.medium)).lineLimit(1)
                         .truncationMode(.middle).frame(maxWidth:130,alignment:.leading)
-                    Text(Int64(map.allocatedSize).formatted(.byteCount(style:.file).locale(L10n.locale)))
+                    Text(map.allocatedSize>0 ? Int64(map.allocatedSize).formatted(.byteCount(style:.file).locale(L10n.locale)) : T("Nog te bouwen"))
                         .font(.caption2).foregroundStyle(.secondary).monospacedDigit().fixedSize()
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).help(map.name)

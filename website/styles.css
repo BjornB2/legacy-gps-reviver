@@ -14,27 +14,30 @@
 @media(max-width:1000px){.heritage{gap:45px}}
 @media(max-width:680px){.heritage{grid-template-columns:1fr;gap:29px;padding-top:57px}.heritage h2{margin-bottom:20px}.heritage>div>p{font-size:16px}.heritage .detail{font-size:13px}.heritage figcaption{font-size:10px}}
 
-/* The real app leads; hardware overlaps its outer corner without a card or frame. */
+/* The eMap is the foreground subject; the app gives it a quieter backdrop. */
 .hero-copy{display:block}
 .hero-lead{display:grid;grid-template-columns:1.2fr 1fr;gap:70px;align-items:end}
 .hero-lead h1{max-width:760px}
 .hero-lead .hero-intro>p:first-child{max-width:43ch}
-.hero-composition{position:relative;isolation:isolate;margin-top:56px;padding-right:136px;padding-bottom:16px}
-.hero-composition .hero-figure{margin:0}
-.hero-device{position:absolute;z-index:1;right:0;top:18%;width:256px;pointer-events:none}
-.hero-device img{width:100%;height:auto;filter:drop-shadow(12px 20px 14px #17243b33)}
+.hero-composition{position:relative;isolation:isolate;margin-top:56px;padding-top:72px;padding-bottom:38px;min-height:760px}
+.hero-composition .hero-figure{margin:0;width:78%}
+.hero-composition .hero-figure .image-link{box-shadow:0 20px 46px -26px #17243b42}
+.hero-device{position:absolute;z-index:1;right:0;top:0;width:39%;pointer-events:none}
+.hero-device img{width:100%;height:auto;filter:drop-shadow(14px 24px 18px #17243b38)}
 .hero-caption{display:flex;justify-content:space-between;gap:24px;padding-top:16px;color:var(--muted);font-size:12px;line-height:1.6}
 .hero-caption span:last-child{text-align:right}
 @media(max-width:1000px){
   .hero-lead{gap:36px}
-  .hero-composition{padding-right:112px}
-  .hero-device{width:230px}
+  .hero-composition{padding-top:55px;min-height:560px}
+  .hero-composition .hero-figure{width:79%}
+  .hero-device{width:40%}
   .hero-caption{font-size:11px}
 }
 @media(max-width:680px){
   .hero-lead{grid-template-columns:1fr;gap:26px}
-  .hero-composition{margin-top:34px;padding-right:40px;padding-bottom:20px}
-  .hero-device{width:110px;top:auto;bottom:0}
+  .hero-composition{margin-top:34px;padding-top:42px;padding-bottom:28px;min-height:0}
+  .hero-composition .hero-figure{width:87%}
+  .hero-device{width:43%;top:0;right:0}
   .hero-caption{display:block;padding-top:12px;font-size:10px}
   .hero-caption span{display:block}
   .hero-caption span:last-child{text-align:left;margin-top:4px}

@@ -34,22 +34,6 @@ enum DeviceViewCheck {
             try png.write(to:URL(fileURLWithPath:path+"-"+suffix+".png"))
             window.close()
         }
-        // The upload sheet must keep its outer geometry through serial checks.
-        let item=try JSONDecoder().decode(HistoryItem.self,from:Data(#"{"id":"fixture","path":"/tmp/fixture","name":"Lissabon","size":9216,"complete":true,"created":"","origin":"build","state":"built"}"#.utf8))
-        let sheet=NSHostingView(rootView:AddMapConfirmation(model:model,item:item))
-        let sheetWindow=NSWindow(contentRect:NSRect(x:0,y:0,width:580,height:460),styleMask:.borderless,backing:.buffered,defer:false)
-        sheetWindow.isReleasedWhenClosed=false;sheetWindow.contentView=sheet
-        for phase in 0..<3 {
-            model.busy=phase==0;model.status="Kaartserver benaderen…"
-            model.error=phase==2 ? "De kaartset past niet op de datakaart." : nil
-            sheet.layoutSubtreeIfNeeded();RunLoop.current.run(until:Date(timeIntervalSinceNow:0.1))
-            guard sheet.fittingSize.height==460,sheet.fittingSize.width==580,!sheetWindow.isVisible else {throw AppFailure.message("Upload sheet changed size during checking")}
-        }
-        if let rep=sheet.bitmapImageRepForCachingDisplay(in:sheet.bounds) {
-            sheet.cacheDisplay(in:sheet.bounds,to:rep)
-            if let png=rep.representation(using:.png,properties:[:]) {try png.write(to:URL(fileURLWithPath:path+"-upload.png"))}
-        }
-        sheetWindow.close();model.busy=false;model.error=nil
         // Verify that the MapKit delegate creates an actual interactive badge
         // for device maps rather than treating it as the user's location pin.
         let coordinator=SelectionMap.Coordinator()

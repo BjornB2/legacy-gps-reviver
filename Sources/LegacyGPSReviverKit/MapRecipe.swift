@@ -116,7 +116,7 @@ public struct InfoCategory: Identifiable, Sendable {
         .init(id:"bridges",title:"Bruggen en sluizen",symbol:"point.topleft.down.to.point.bottomright.curvepath",water:true),
         .init(id:"seamarks",title:"Bakens en boeien",symbol:"light.beacon.max",water:true)
     ]
-    public static let defaultSelection: Set<String>=["places","roads"]
+    public static let defaultSelection: Set<String>=["places","roads","water"]
     // Retained for old recipe compatibility and measured size calibration.
     public static func defaults(for profile: String) -> Set<String> {
         let land: Set<String>=["water","places","roads","paths","landuse"]

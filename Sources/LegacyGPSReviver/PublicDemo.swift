@@ -39,20 +39,10 @@ enum PublicDemo {
         model.mapPreview=try JSONDecoder().decode(MapPreview.self,from:Data(contentsOf:URL(fileURLWithPath:history.first!.path).appendingPathComponent("preview.json")))
         model.focusSelection();model.status="Kaart gebouwd en bewaard in de geschiedenis."
         let deviceMapDemo=ProcessInfo.processInfo.environment["REVIVER_DEMO_DEVICE_MAPS"] == "1"
-        if deviceMapDemo {
-            // Deliberately synthetic public inventory, never connected to a GPS.
-            let maps=[
-                DeviceMapEntry(id:"demo-west",name:"Belém",size:120_000,allocatedSize:121_856,removable:true,bounds:.init(west:-9.225,south:38.692,east:-9.185,north:38.718)),
-                DeviceMapEntry(id:"demo-centre",name:"Lisbon centre",size:240_000,allocatedSize:241_664,removable:true,bounds:.init(west:-9.165,south:38.703,east:-9.125,north:38.738)),
-                DeviceMapEntry(id:"demo-east",name:"Parque das Nações",size:160_000,allocatedSize:161_792,removable:true,bounds:.init(west:-9.115,south:38.748,east:-9.075,north:38.785))
-            ]
-            model.device=FoundDevice(name:"eMap Software Version 2.90",productID:111,supported:true,capacity:8_388_608,message:"Kaartupload, backup en herstel getest")
-            model.deviceMaps=DeviceMapInventory(capacity:8_388_608,used:530_432,free:7_858_176,sharedBytes:5120,maps:maps,indexHash:"public-demo")
-            model.showDeviceMaps=true;model.showInspector=false
-            model.selection=AreaSelection();model.mapPreview=nil;model.previewID=nil
-            model.mapTarget=MKCoordinateRegion(center:.init(latitude:38.738,longitude:-9.15),latitudinalMeters:15_000,longitudinalMeters:20_000)
-            model.mapTargetID=UUID();model.status=""
-        }
+        let entries=history.map {item in MapSetEntry(name:item.name,recipe:item.config,snapshotID:item.id)}
+        model.mapSet=MapSetDraft(entries:entries,dirty:false)
+        model.mapSetTotalSize=history.reduce(0){$0+$1.size}
+        model.selectedMapSetEntryID=nil;model.selectMapSetEntry(entries[0].id);model.focusMapSet()
         NSApp.appearance=NSAppearance(named:ProcessInfo.processInfo.environment["REVIVER_DEMO_DARK"] == "1" ? .darkAqua : .aqua)
         let controller=NSHostingController(rootView:ContentView(model:model).environment(\.locale,L10n.locale).environment(\.controlActiveState,.active).preferredColorScheme(ProcessInfo.processInfo.environment["REVIVER_DEMO_DARK"] == "1" ? .dark : .light))
         let window=PublicDemoWindow(contentRect:NSRect(x:40,y:40,width:1440,height:940),styleMask:[.titled,.resizable],backing:.buffered,defer:false)

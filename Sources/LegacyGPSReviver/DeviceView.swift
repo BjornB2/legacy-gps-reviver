@@ -5,7 +5,6 @@ import LegacyGPSReviverKit
 struct DeviceView: View {
     @Bindable var model: AppModel
     @ViewState private var selectedMaps:Set<String>=[]
-    @ViewState private var confirmRemoval=false
     var body: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:32) {
@@ -67,7 +66,7 @@ struct DeviceView: View {
                                         Button(T("Selecteer alles")){selectedMaps=Set(inventory.maps.filter(\.removable).map(\.id))}
                                         Button(T("Deselecteer alles")){selectedMaps=[]}.disabled(selectedMaps.isEmpty)
                                         Spacer()
-                                        Button(T("Verwijder selectie"),systemImage:"trash",role:.destructive){confirmRemoval=true}
+                                        Button(T("Verwijder uit kaartset"),systemImage:"minus.circle"){model.stageDeviceMapRemoval(inventory.maps.filter{selectedMaps.contains($0.id)})}
                                             .disabled(selectedMaps.isEmpty)
                                     }
                                     ForEach(inventory.maps) { map in
@@ -86,7 +85,7 @@ struct DeviceView: View {
                                                     .buttonStyle(.borderless).help(T("Toon op kaart"))
                                                     .accessibilityLabel(T("Toon kaart ‘\(map.name)’"))
                                             }
-                                            Button(role:.destructive){model.removeCandidate=map} label:{Image(systemName:"trash")}
+                                            Button(role:.destructive){model.stageDeviceMapRemoval([map])} label:{Image(systemName:"trash")}
                                                 .buttonStyle(.borderless)
                                                 .help(T(map.removable ? "Verwijder deze kaart van de GPS" : "Deze kaart kan niet afzonderlijk worden verwijderd."))
                                                 .accessibilityLabel(T("Verwijder kaart ‘\(map.name)’"))
@@ -118,40 +117,9 @@ struct DeviceView: View {
             }.padding(32).frame(maxWidth:680,alignment:.leading).frame(maxWidth:.infinity)
         }
         .onChange(of:model.deviceMaps?.indexHash){selectedMaps=[]}
-        .sheet(isPresented:$confirmRemoval) {
-            DeviceMapRemovalConfirmation(model:model,maps:(model.deviceMaps?.maps ?? []).filter{selectedMaps.contains($0.id)})
-        }
+
     }
     private func bytes(_ value:Int)->String {Int64(value).formatted(.byteCount(style:.file).locale(L10n.locale))}
-}
-
-struct DeviceMapRemovalConfirmation: View {
-    @Bindable var model: AppModel
-    let maps:[DeviceMapEntry]
-    init(model:AppModel,map:DeviceMapEntry) {self.model=model;self.maps=[map]}
-    init(model:AppModel,maps:[DeviceMapEntry]) {self.model=model;self.maps=maps}
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        VStack(alignment:.leading,spacing:Space.xl) {
-            Label(T(maps.count==1 ? "Kaart van GPS verwijderen" : "Kaarten van GPS verwijderen"),systemImage:"trash").font(.title2)
-            ScrollView {
-                VStack(alignment:.leading,spacing:Space.sm) {
-                    ForEach(maps){map in Text(T("‘\(map.name)’ wordt van de GPS verwijderd."))}
-                }.frame(maxWidth:.infinity,alignment:.leading)
-            }.frame(maxHeight:140)
-
-            Text(T("De huidige kaartset wordt eerst lokaal bewaard. Daarna schrijft de app de overgebleven kaarten opnieuw naar de GPS."))
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-            Text(T("Laat de GPS aangesloten en aan tijdens de overdracht. Herstart hem daarna en haal de kaartgegevens op."))
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-            HStack {
-                Spacer()
-                Button(T("Annuleer"),role:.cancel){dismiss()}.keyboardShortcut(.cancelAction)
-                Button(T(maps.count==1 ? "Verwijder kaart" : "Verwijder geselecteerde kaarten"),role:.destructive){dismiss();model.removeMaps(maps)}
-                    .disabled(!model.canTransfer || maps.isEmpty || !maps.allSatisfy(\.removable))
-            }
-        }.padding(32).frame(width:520)
-    }
 }
 
 struct DeviceHelp: View {

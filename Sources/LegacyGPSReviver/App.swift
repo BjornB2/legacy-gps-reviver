@@ -29,6 +29,14 @@ func T(_ text: String) -> String {L10n.tr(text)}
             do {try SelectionCheck.run();exit(0)}
             catch {fputs("HEADLESS SELECTION FAIL: \(error)\n",stderr);exit(1)}
         }
+        if ProcessInfo.processInfo.environment["REVIVER_MAPSET_BUILD_CHECK"] == "1" {
+            do {try MapSetBuildCheck.run();exit(0)}
+            catch {fputs("HEADLESS MAPSET BUILD FAIL: \(error)\n",stderr);exit(1)}
+        }
+        if let path=ProcessInfo.processInfo.environment["REVIVER_MAPSET_CHECK"] {
+            do {try MapSetCheck.run(path:path);exit(0)}
+            catch {fputs("HEADLESS MAPSET FAIL: \(error)\n",stderr);exit(1)}
+        }
         if let path=ProcessInfo.processInfo.environment["REVIVER_DEVICE_VIEW_CHECK"] {
             do {try DeviceViewCheck.run(path:path);exit(0)}
             catch {fputs("HEADLESS DEVICE FAIL: \(error)\n",stderr);exit(1)}
@@ -67,12 +75,12 @@ func T(_ text: String) -> String {L10n.tr(text)}
             InspectorCommands()
             ToolbarCommands()
             CommandGroup(replacing:.newItem) {
-                Button(T("Nieuwe kaart")){model.newMap()}.keyboardShortcut("n").disabled(menu.busy)
+                Button(T("Nieuwe kaart")){model.addMapSetRectangle()}.keyboardShortcut("n").disabled(menu.busy)
                 Button(T("Importeer kaartbestand…")){model.importImage()}.keyboardShortcut("o").disabled(menu.busy)
                 Button(T("Importeer backupmap…")){model.importBackup()}.disabled(menu.busy)
             }
             CommandMenu(T("Kaart")) {
-                Button(T("Bouw kaart")){model.buildMap()}.keyboardShortcut("b",modifiers:[.shift,.command]).disabled(!menu.canBuild)
+                Button(T("Bouw kaartset")){model.buildMapSet()}.keyboardShortcut("b",modifiers:[.shift,.command]).disabled(!model.mapSetCanBuild)
                 Button(T("Kaartgeschiedenis")){model.page = .history}.keyboardShortcut("h",modifiers:[.shift,.command])
                 Button(T("GPS-apparaat")){model.page = .device}.keyboardShortcut("d",modifiers:[.shift,.command])
                 Button(T("Mijn locatie")){model.goToMyLocation()}.keyboardShortcut("l",modifiers:[.shift,.command]).disabled(menu.busy)
@@ -95,7 +103,7 @@ func T(_ text: String) -> String {L10n.tr(text)}
 
 final class ReviverDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard MenuState.shared.busy && ["restore","remove-map","add-map"].contains(MenuState.shared.operation) else {return .terminateNow}
+        guard MenuState.shared.busy && ["restore","remove-map","add-map","write-map-set","write-set"].contains(MenuState.shared.operation) else {return .terminateNow}
         let alert=NSAlert();alert.messageText=T("De kaartoverdracht loopt nog")
         alert.informativeText=T("Laat de overdracht afronden voordat je de app afsluit. Anders kan de kaartset onvolledig achterblijven.")
         alert.addButton(withTitle:T("Laat overdracht afronden"));alert.runModal()

@@ -27,14 +27,14 @@ import Testing
     #expect(combined.isDisjoint(with:["buildings","food","shops","transport"]))
 }
 
-@Test func newMapDefaultsEnableOnlyBasicLandAndGroupsCoverEveryToggle() {
-    #expect(InfoCategory.defaultSelection==["places","roads"])
+@Test func newMapDefaultsEnablePlacesRoadsWaterAndGroupsCoverEveryToggle() {
+    #expect(InfoCategory.defaultSelection==["places","roads","water"])
     let land=Set(InfoCategory.all.filter{!$0.water}.map(\.id))
     let water=Set(InfoCategory.all.filter(\.water).map(\.id))
     #expect(water==["water","marinas","mooring","bridges","seamarks"])
     #expect(land.isDisjoint(with:water))
     #expect(land.union(water)==Set(InfoCategory.all.map(\.id)))
-    #expect(InfoCategory.defaultSelection.isSubset(of:land))
+    #expect(InfoCategory.defaultSelection.isSubset(of:land.union(water)))
 }
 
 

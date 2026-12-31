@@ -95,6 +95,16 @@ enum SelectionCheck {
         map.editingEnabled=true;map.isDrawing=true
         guard map.editHandle(at:rectangleCenter)==nil else {throw AppFailure.message("Drawing mode exposed a move handle")}
         map.isDrawing=false
+        map.value=AreaSelection()
+        let selectable=DeviceMapEntry(id:"click-test",name:"Click test",size:1024,allocatedSize:1024,removable:true,
+            bounds:.init(west:-180,south:-85,east:180,north:85))
+        map.selectableMaps=[selectable]
+        var clicked:String?
+        map.onSelectMap={clicked=$0}
+        map.areaOverlay.mouseDown(with:down)
+        guard clicked=="click-test" else {throw AppFailure.message("Interior click did not select map")}
+        NSCursor.resizeUpDown.set();map.areaOverlay.mouseMoved(with:up)
+        guard NSCursor.current==NSCursor.arrow else {throw AppFailure.message("Resize cursor stuck outside selection")}
         window.close()
         print("HEADLESS SELECTION PASS: \(count) edge/corner/body/center/radius drags; GPS-map controls clickable; map center stable; window never shown")
     }

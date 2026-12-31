@@ -33,3 +33,5 @@ paths, serial-device identifiers and runtime map files are not included.
   are demonstration fixtures, not a readout from a connected GPS. The MapKit
   background and attribution are preserved. No personal location service, serial
   connection, device identifier, real user history or photo metadata is included.
+
+2026-12-31: compose.png and device-maps.png show three independently built Lisbon OSM rectangles in the 0.3.0 mapset editor. All three built previews are shown together. history.png is refreshed from isolated Lisbon fixtures. No personal location or live-device data.

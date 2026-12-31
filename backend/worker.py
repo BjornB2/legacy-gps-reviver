@@ -295,7 +295,7 @@ def serial_action(action, config, root):
     port=config.get('port','')
     if not port.startswith('/dev/cu.'):
         raise ValueError('Kies een seriële poort (/dev/cu.…).')
-    path=(safe_snapshot(root,config['preparedID']) if action=='add-map' and config.get('preparedID') else safe_snapshot(root,config['id']) if action in ('restore','verify') else None if action=='device-maps' else new_snapshot(root))
+    path=(safe_snapshot(root,config['preparedID']) if action in ('add-map','write-set') and config.get('preparedID') else safe_snapshot(root,config['id']) if action in ('restore','verify') else None if action in ('device-maps','load-set') else new_snapshot(root))
     if action=='restore': require_snapshot(path)
     incoming=safe_snapshot(root,config['id']) if action=='prepare-add-map' or (action=='add-map' and not config.get('preparedID')) else None
     if incoming is not None:
@@ -325,7 +325,21 @@ def serial_action(action, config, root):
             return
         card=maps.Card(port,int(config.get('baud',115200)))
         try:
-            if action=='device-maps':
+            if action=='write-set':
+                from device_maps import write_set
+                write_set(card,path,root)
+            elif action=='load-set':
+                from device_maps import inventory,matching_snapshot
+                value,directory,_=inventory(card,root)
+                emit('deviceMaps',**value)
+                baseline=matching_snapshot(root,directory)
+                if baseline is None:
+                    baseline=new_snapshot(root)
+                    save(baseline/'card.json',{'name':'Ingeladen kaartset','created':now()})
+                    emit('progress',message='Bestaande kaarten lokaal bewaren…',fraction=None)
+                    maps.backup(card,baseline)
+                emit('deviceMaps',**value,snapshotID=baseline.name)
+            elif action=='device-maps':
                 from device_maps import inventory
                 value,directory,_=inventory(card,root)
                 if config.get('writtenID'):
@@ -334,7 +348,7 @@ def serial_action(action, config, root):
                 emit('deviceMaps',**value)
             elif action in ('add-map','prepare-add-map'):
                 from device_maps import prepare_add,check_prepared_add
-                if action=='add-map' and config.get('preparedID'):
+                if action in ('add-map','write-set') and config.get('preparedID'):
                     prepared=check_prepared_add(card,root,path,config.get('indexHash'))
                 else:
                     prepared=prepare_add(card,root,incoming,config.get('newName',''),config.get('indexHash'),path,locate_java(config),HERE.parent/'tools/mkgmap/mkgmap.jar')
@@ -363,7 +377,7 @@ def serial_action(action, config, root):
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('action',choices=['list','ports','build','import','import-backup','probe','location','backup','restore','verify','device-maps','remove-map','add-map','prepare-add-map','doctor'])
+    parser.add_argument('action',choices=['list','ports','build','import','import-backup','probe','location','backup','restore','verify','device-maps','remove-map','add-map','prepare-add-map','assemble-set','write-set','load-set','doctor'])
     parser.add_argument('--root',required=True,type=Path)
     parser.add_argument('--config',type=Path)
     args=parser.parse_args();root=args.root.expanduser().resolve()
@@ -373,7 +387,7 @@ def main():
         def cancel(signum, frame):
             raise RuntimeError('Kaartbouw geannuleerd. Er is niets naar de GPS geschreven.')
         signal.signal(signal.SIGTERM, cancel)
-    elif args.action in ('probe','location','device-maps','prepare-add-map','backup','verify'):
+    elif args.action in ('probe','location','device-maps','prepare-add-map','backup','verify','load-set','assemble-set'):
         def cancel_read(signum,frame):
             raise RuntimeError('Bewerking geannuleerd. Er is niets naar de GPS geschreven.')
         signal.signal(signal.SIGTERM,cancel_read)
@@ -386,6 +400,17 @@ def main():
              compiler=(HERE.parent/'tools/mkgmap/mkgmap.jar').is_file(),
              transport='eMap (product 111)',version='0.1.0')
     elif args.action=='build': build(config,root)
+    elif args.action=='assemble-set':
+        from device_maps import assemble_set
+        path=new_snapshot(root)
+        baseline=safe_snapshot(root,config['baselineID']) if config.get('baselineID') else None
+        value=assemble_set(root,config.get('entries',[]),baseline,path,locate_java(config),HERE.parent/'tools/mkgmap/mkgmap.jar')
+        metadata=json.loads((path/'card.json').read_text())
+        metadata['baselineID']=config.get('baselineID')
+        metadata['baselineIndexHash']=config.get('baselineIndexHash')
+        save(path/'card.json',metadata)
+        emit('setPreview',**value)
+        emit('result',item=item(path))
     elif args.action=='import':
         from emap_maps import import_image
         source=Path(config['image'])

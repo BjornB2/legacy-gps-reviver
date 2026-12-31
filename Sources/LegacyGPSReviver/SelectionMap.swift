@@ -30,8 +30,8 @@ struct SelectionMap: NSViewRepresentable {
         return map
     }
     func updateNSView(_ map: DrawingMapView, context: Context) {
-        map.editingEnabled = !model.busy
-        map.isDrawing=model.drawing && !model.busy
+        map.editingEnabled = !model.busy && !model.mapSetPipelineActive && model.selectedMapSetEntry?.editable != false
+        map.isDrawing=model.drawing && !model.busy && !model.mapSetPipelineActive
         map.value=model.selection
         map.onSelection={ model.updateSelection($0) }
         map.onFinish={ model.drawing=false }
@@ -44,20 +44,35 @@ struct SelectionMap: NSViewRepresentable {
                 context.coordinator.locationAnnotation=pin;map.addAnnotation(pin)
             } else {context.coordinator.locationAnnotation=nil}
         }
-        let visiblePreviewID=model.visiblePreview == nil ? nil : model.previewID
-        let previewChanged=context.coordinator.previewID != visiblePreviewID
+        let previewIDs=model.showPreview ? Array(Set(model.mapSet.activeEntries.compactMap(\.snapshotID))).sorted() : []
+        let previewChanged=context.coordinator.previewIDs != previewIDs
         if previewChanged {
-            if let previous=context.coordinator.previewOverlay {map.removeOverlay(previous)}
-            context.coordinator.previewID=visiblePreviewID
-            context.coordinator.previewOverlay=nil
-            if let preview=model.visiblePreview {
-                let overlay=MapPreviewOverlay(preview)
-                context.coordinator.previewOverlay=overlay;map.addOverlay(overlay,level:.aboveLabels)
+            context.coordinator.previewIDs=previewIDs
+            context.coordinator.previewTask?.cancel()
+            let root=model.root
+            let coordinator=context.coordinator
+            coordinator.previewTask=Task { @MainActor [weak map,weak coordinator] in
+                let previews=await Task.detached(priority:.userInitiated) { () -> [MapPreview] in
+                    previewIDs.compactMap {id in
+                        let url=root.appendingPathComponent("history/"+id+"/preview.json")
+                        guard let data=try? Data(contentsOf:url),let value=try? JSONDecoder().decode(MapPreview.self,from:data),value.version==1 else{return nil}
+                        return value
+                    }
+                }.value
+                guard !Task.isCancelled,let map,let coordinator,coordinator.previewIDs==previewIDs else{return}
+                map.removeOverlays(coordinator.previewOverlays)
+                coordinator.previewOverlays=previews.map(MapPreviewOverlay.init)
+                map.addOverlays(coordinator.previewOverlays,level:.aboveLabels)
+                // Keep outlines above all previews, independent of file load order.
+                map.removeOverlays(coordinator.deviceOverlays)
+                map.addOverlays(coordinator.deviceOverlays,level:.aboveLabels)
             }
         }
-        context.coordinator.onRemoveDeviceMap={map in model.removeCandidate=map}
-        context.coordinator.onFocusDeviceMap={map in model.showDeviceMap(map)}
-        let loadedMaps=model.showDeviceMaps ? (model.deviceMaps?.maps ?? []) : []
+        context.coordinator.onRemoveDeviceMap={map in model.removeMapSetEntry(map.id)}
+        context.coordinator.onFocusDeviceMap={map in model.selectMapSetEntry(map.id)}
+        let loadedMaps=model.editorMapEntries
+        map.selectableMaps = model.busy || model.mapSetPipelineActive ? [] : loadedMaps
+        map.onSelectMap={model.selectMapSetEntry($0)}
         let appearanceChanged=context.coordinator.deviceDark != (colorScheme == .dark)
         context.coordinator.deviceDark=colorScheme == .dark
         let deviceStateChanged=context.coordinator.deviceMaps != loadedMaps || context.coordinator.deviceBusy != model.busy
@@ -90,8 +105,9 @@ struct SelectionMap: NSViewRepresentable {
         var onRemoveDeviceMap: ((DeviceMapEntry)->Void)?
         var onFocusDeviceMap: ((DeviceMapEntry)->Void)?
         var deviceOverlays: [DeviceMapAreaOverlay] = []
-        var previewID: String? = nil
-        var previewOverlay: MapPreviewOverlay? = nil
+        var previewIDs:[String]=[]
+        var previewOverlays:[MapPreviewOverlay]=[]
+        var previewTask:Task<Void,Never>?
         func mapView(_ mapView: MKMapView,rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
             if overlay is DeviceMapAreaOverlay {return DeviceMapAreaRenderer(overlay:overlay,dark:deviceDark)}
             return MapPreviewRenderer(overlay:overlay)
@@ -177,6 +193,17 @@ final class DrawingMapView: MKMapView {
     }
     var value=AreaSelection() {didSet {areaOverlay.needsDisplay=true;areaOverlay.window?.invalidateCursorRects(for:areaOverlay)}}
     lazy var areaOverlay=AreaOverlay(map:self)
+    var selectableMaps:[DeviceMapEntry]=[]
+    var onSelectMap:((String)->Void)?
+    func selectableMap(at point:NSPoint)->DeviceMapEntry? {
+        let coordinate=convert(point,toCoordinateFrom:self)
+        return selectableMaps.reversed().first {entry in
+            guard let b=entry.bounds else{return false}
+            let longitude=coordinate.longitude
+            return coordinate.latitude>=b.south && coordinate.latitude<=b.north &&
+                (b.west<=b.east ? longitude>=b.west && longitude<=b.east : longitude>=b.west || longitude<=b.east)
+        }
+    }
     var onSelection: ((AreaSelection)->Void)?
     var onFinish: (()->Void)?
     private var start: GeoPoint?
@@ -227,14 +254,17 @@ final class DrawingMapView: MKMapView {
         // Badges, their hosted buttons and native map controls retain clicks
         // even when a selection's transparent interior covers the same area.
         if isInteractiveMapView(native) {return native}
-        if bounds.contains(local),(isDrawing || editHandle(at:local) != nil) {return areaOverlay}
+        if bounds.contains(local),(isDrawing || editHandle(at:local) != nil || selectableMap(at:local) != nil) {return areaOverlay}
         return native
     }
     override func mouseDown(with event: NSEvent) {
         let point=convert(event.locationInWindow,from:nil)
         let coordinate=GeoPoint(convert(point,toCoordinateFrom:self))
         if !isDrawing {
-            guard let handle=editHandle(at:point) else {super.mouseDown(with:event);return}
+            guard let handle=editHandle(at:point) else {
+                if let entry=selectableMap(at:point) {onSelectMap?(entry.id);areaOverlay.restoreCursor();return}
+                super.mouseDown(with:event);return
+            }
             dragHandle=handle;dragOriginal=value;dragOrigin=coordinate;updateNavigation();return
         }
         if value.shape == .polygon {
@@ -262,6 +292,7 @@ final class DrawingMapView: MKMapView {
         } else if let start { value.draw(from:start,to:coordinate);onSelection?(value) }
     }
     override func mouseUp(with event: NSEvent) {
+        defer {areaOverlay.restoreCursor()}
         if isEditing {
             mouseDragged(with:event)
             dragHandle=nil;dragOriginal=nil;dragOrigin=nil;updateNavigation();return
@@ -272,6 +303,7 @@ final class DrawingMapView: MKMapView {
     }
     override func keyDown(with event: NSEvent) {
         if event.keyCode == 53 {
+            defer {areaOverlay.restoreCursor()}
             if let dragOriginal {value=dragOriginal;onSelection?(value)}
             dragHandle=nil;dragOriginal=nil;dragOrigin=nil;updateNavigation();onFinish?()
         } else { super.keyDown(with:event) }
@@ -296,33 +328,35 @@ final class AreaOverlay: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? {
         guard let map,!map.resolvingNativeHitTest else{return nil}
         let local=convert(point,from:superview)
-        return bounds.contains(local) && (map.isDrawing || map.editHandle(at:map.convert(local,from:self)) != nil) ? self : nil
+        return bounds.contains(local) && (map.isDrawing || map.editHandle(at:map.convert(local,from:self)) != nil || map.selectableMap(at:map.convert(local,from:self)) != nil) ? self : nil
     }
-    override func resetCursorRects() {
-        guard let map,map.editingEnabled,map.value.isReady,!map.isDrawing else{return}
-        let points=map.value.ring.map{map.convert($0.coordinate,toPointTo:self)}
-        if map.value.shape == .rectangle,points.count==4 {
-            let path=NSBezierPath();path.move(to:points[0]);points.dropFirst().forEach{path.line(to:$0)};path.close()
-            let interior=path.bounds.insetBy(dx:12,dy:12).intersection(bounds)
-            let corners=[NSPoint(x:interior.minX,y:interior.minY),NSPoint(x:interior.maxX,y:interior.minY),NSPoint(x:interior.maxX,y:interior.maxY),NSPoint(x:interior.minX,y:interior.maxY)]
-            if !interior.isEmpty,corners.allSatisfy({path.contains($0)}) {addCursorRect(interior,cursor:.openHand)}
-        }
-        for index in points.indices {
-            let a=points[index],b=points[(index+1)%points.count]
-            let count=min(1000,max(1,Int(hypot(b.x-a.x,b.y-a.y)/8)))
-            let cursor: NSCursor = map.value.shape == .rectangle
-                ? (index%2==0 ? .resizeUpDown : .resizeLeftRight) : .crosshair
-            for step in 0...count {
-                let t=CGFloat(step)/CGFloat(count)
-                let area=NSRect(x:a.x+(b.x-a.x)*t-7,y:a.y+(b.y-a.y)*t-7,width:14,height:14).intersection(bounds)
-                if !area.isEmpty {addCursorRect(area,cursor:cursor)}
-            }
-        }
-        if map.value.shape == .circle,let center=map.value.center {
-            let p=map.convert(center.coordinate,toPointTo:self)
-            addCursorRect(NSRect(x:p.x-10,y:p.y-10,width:20,height:20).intersection(bounds),cursor:.openHand)
+    private var cursorTracking:NSTrackingArea?
+    override func updateTrackingAreas() {
+        if let cursorTracking {removeTrackingArea(cursorTracking)}
+        let tracking=NSTrackingArea(rect:.zero,options:[.mouseEnteredAndExited,.mouseMoved,.cursorUpdate,.activeInKeyWindow,.inVisibleRect],owner:self,userInfo:nil)
+        addTrackingArea(tracking);cursorTracking=tracking
+        super.updateTrackingAreas()
+    }
+    override func mouseExited(with event:NSEvent) {NSCursor.arrow.set()}
+    func restoreCursor() {
+        NSCursor.arrow.set()
+        window?.invalidateCursorRects(for:self)
+    }
+    override func resetCursorRects() { }
+    private func updatePointer(_ event:NSEvent) {
+        guard let map else {NSCursor.arrow.set();return}
+        let point=map.convert(event.locationInWindow,from:nil)
+        switch map.editHandle(at:point) {
+        case .edge(let index):
+            (index%2==0 ? NSCursor.resizeUpDown : NSCursor.resizeLeftRight).set()
+        case .vertex, .radius: NSCursor.crosshair.set()
+        case .body, .center: NSCursor.openHand.set()
+        case nil: NSCursor.arrow.set()
         }
     }
+    override func cursorUpdate(with event:NSEvent) {updatePointer(event)}
+    override func mouseMoved(with event:NSEvent) {updatePointer(event)}
+    override func mouseEntered(with event:NSEvent) {updatePointer(event)}
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self);map?.mouseDown(with:event)
     }

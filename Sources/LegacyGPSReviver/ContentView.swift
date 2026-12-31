@@ -12,6 +12,7 @@ struct ContentView: View {
     @Environment(\.openSettings) private var openSettings
     var body: some View {
         NavigationSplitView {
+            VStack(spacing:0) {
             List(selection:$model.page) {
                 Section(T("Werkruimte")) {
                     ForEach(WorkspacePage.allCases) { page in
@@ -19,7 +20,13 @@ struct ContentView: View {
                     }
                 }
             }
-            .navigationSplitViewColumnWidth(min:180,ideal:208,max:260)
+            .frame(height:150)
+            if model.page == .compose {
+                Divider()
+                MapSetPanel(model:model)
+            } else { Spacer(minLength:0) }
+            }
+            .navigationSplitViewColumnWidth(min:260,ideal:280,max:340)
             .safeAreaInset(edge:.bottom) { sidebarStatus }
         } detail: {
             Group {
@@ -53,8 +60,7 @@ struct ContentView: View {
             if ProcessInfo.processInfo.environment["REVIVER_SELF_TEST"] != nil { await SmokeRunner.run(model:model) }
             else { SnapshotRunner.runIfRequested(model:model,openSettings:openSettings) }
         }
-        .sheet(item:$model.sendCandidate) { item in TransferConfirmation(model:model,item:item) }
-        .sheet(item:$model.removeCandidate) { map in DeviceMapRemovalConfirmation(model:model,map:map) }
+        .sheet(isPresented:$model.showSetWriteConfirmation) {MapSetWriteConfirmation(model:model)}
         .sheet(isPresented:$model.showingLog) { LogView(model:model) }
         .onExitCommand { model.drawing=false }
     }
@@ -84,19 +90,14 @@ struct ContentView: View {
                 .padding(.trailing,10).padding(.bottom,92)
             }
             .overlay(alignment:.topTrailing) {
-                VStack(alignment:.trailing,spacing:Space.sm) {
-                    if model.mapPreview != nil,model.built?.id == model.previewID {
-                        Toggle(T("Kaartvoorbeeld"),isOn:$model.showPreview)
-                            .help(T("Kaartinhoud van de laatste build. Geen exacte weergave van het Garmin-scherm."))
-                    }
-                    Toggle(T("Toon kaarten op GPS"),isOn:Binding(get:{model.showDeviceMaps},set:{model.setDeviceMapsVisible($0)}))
-                        .help(T("Rechthoekige kaartgrenzen uit de GPS"))
-                        .disabled(model.busy)
-                }.toggleStyle(.switch).controlSize(.small)
-                    .padding(Space.sm).background(.regularMaterial,in:RoundedRectangle(cornerRadius:8))
-                    .padding(Space.lg)
+                if model.mapSet.activeEntries.contains(where:{$0.snapshotID != nil}) {
+                    Toggle(T("Kaartvoorbeeld"),isOn:$model.showPreview)
+                        .toggleStyle(.switch).controlSize(.small)
+                        .padding(Space.sm).background(.regularMaterial,in:RoundedRectangle(cornerRadius:8))
+                        .padding(Space.lg)
+                }
             }
-            .overlay(alignment:.topLeading) {
+            .overlay(alignment:.top) {
                 if model.drawing {
                     HStack(spacing:Space.md) {
                         Image(systemName:model.selection.shape.symbol)
@@ -135,20 +136,28 @@ struct MapInspector: View {
     @ViewState<Bool> private var showCoordinates=false
     var body: some View {
         VStack(spacing:0) {
+        if model.selectedMapSetEntry == nil {
+            ContentUnavailableView(T("Selecteer een kaart"),systemImage:"map",description:Text(T("Voeg een rechthoek toe of lees de kaarten uit je GPS.")))
+        } else {
             Form {
                 Section(T("Gebied")) {
                     TextField(T("Kaartnaam"),text:$model.name).onChange(of:model.name){model.persist()}
+                    if model.selectedMapSetEntry?.recipe == nil {
+                        Text(T("Deze GPS-kaart heeft geen bouwinstellingen. Je kunt de naam aanpassen of de kaart uit de set verwijderen."))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button(T("Maak opnieuw uit OpenStreetMap")){model.rebuildSelectedDeviceMap()}
+                    }
                     HStack {
                         Text(T(model.selection.isReady ? model.selection.areaKm2.formatted(.number.locale(L10n.locale).precision(.fractionLength(1)))+" km²" : "Nog geen gebied"))
                             .monospacedDigit().foregroundStyle(.secondary)
                         Spacer()
-                        Button(T(model.drawing ? "Stop tekenen" : "Teken gebied")) { model.drawing.toggle() }
+
                     }
                     if model.selection.isReady {
                         Text(T("Sleep de randen of hoekpunten om het gebied aan te passen."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
-                    Button(T("Coördinaten…")){showCoordinates=true}
+                    Button(T("Coördinaten…")){showCoordinates=true}.disabled(model.selectedMapSetEntry?.recipe == nil)
                         .help(T("Voer het gebied in met het toetsenbord"))
                 }
                 Section(T("Kaartinhoud")) {
@@ -160,12 +169,15 @@ struct MapInspector: View {
                     Text(T(detailHint)).font(.caption).foregroundStyle(.secondary)
                         .help(T("Alle niveaus kunnen straatnamen bevatten. Categorieën kies je hieronder apart. Gebouwen zijn alleen beschikbaar bij Fijn."))
                 }
+                .disabled(model.selectedMapSetEntry?.recipe == nil)
                 Section(T("Land")) {
                     categoryToggles(InfoCategory.all.filter{!$0.water})
                 }
+                .disabled(model.selectedMapSetEntry?.recipe == nil)
                 Section(T("Water")) {
                     categoryToggles(InfoCategory.all.filter(\.water))
                 }
+                .disabled(model.selectedMapSetEntry?.recipe == nil)
                 Section(T("Kaartbron")) {
                     Toggle(T("Automatisch downloaden"),isOn:Binding(get:{model.sourceFile.isEmpty},set:{ value in
                         if value {model.sourceFile="";model.persist()} else {model.selectSource()}
@@ -186,31 +198,35 @@ struct MapInspector: View {
                     Link(T("© OpenStreetMap contributors · ODbL"),destination:URL(string:"https://www.openstreetmap.org/copyright")!)
                         .font(.caption)
                 }
-            }.formStyle(.grouped).disabled(model.busy)
+                .disabled(model.selectedMapSetEntry?.recipe == nil)
+            }.formStyle(.grouped).disabled(model.busy || model.mapSetPipelineActive)
+        }
             Divider()
             VStack(alignment:.leading,spacing:Space.sm) {
-                sizeSummary
-                Divider()
-                HStack {
-                    Text(T("Vrij op GPS")).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(model.deviceMaps.map{megabytes($0.free)} ?? T("—"))
-                        .monospacedDigit()
-                }.font(.caption)
+                LabeledContent(T("Totale kaartset")) {
+                    if let size=model.mapSetTotalSize {Text(megabytes(size)).fontWeight(.semibold).monospacedDigit()}
+                    else if let estimate=model.mapSetSizeEstimate {Text("≈ "+megabytes(estimate.likely)).fontWeight(.semibold).monospacedDigit()}
+                    else {Text(T("Nog te bouwen")).foregroundStyle(.secondary)}
+                }
+                if let estimate=model.mapSetSizeEstimate {
+                    ProgressView(value:min(Double(estimate.likely),Double(model.cardCapacity)),total:Double(model.cardCapacity))
+                    Text(T("Indicatief: \(megabytes(estimate.lower))–\(megabytes(estimate.upper))"))
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
+                Text(T("Capaciteit: \(megabytes(model.cardCapacity))")).font(.caption).foregroundStyle(.secondary)
+                if let size=model.mapSetTotalSize,size>model.cardCapacity {
+                    Label(T("De kaartset past niet op de datakaart."),systemImage:"exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+                }
+                if let minutes=model.mapSetTransferMinutes {
+                    Text(T("Geschatte overdracht: circa \(minutes) min.")).font(.caption).foregroundStyle(.secondary)
+                }
+
+                Button(T("Bouw kaartset"),systemImage:"map"){model.buildMapSet()}.tint(.blue).disabled(!model.mapSetCanBuild)
+                Button(T("Schrijf kaartset naar GPS…"),systemImage:"arrow.up.doc"){model.requestWriteMapSet()}
+                    .buttonStyle(MapSetPrimaryButtonStyle()).disabled(!model.mapSetCanWrite)
                 if model.pendingDeviceWrite != nil {
-                    Text(T("Zet de GPS uit en weer aan voordat je de kaartgegevens ophaalt.")).font(.caption).foregroundStyle(.secondary)
-                    Button(T("GPS is herstart: lees kaartgegevens"),systemImage:"arrow.clockwise"){model.readAfterDeviceRestart()}
-                        .disabled(model.busy || model.port.isEmpty)
+                    Button(T("GPS is herstart: lees kaartgegevens"),systemImage:"checkmark.shield"){model.readAfterDeviceRestart()}.disabled(model.busy)
                 }
-                if let built=model.built {
-                    Button(T("Voeg toe aan GPS…"),systemImage:"arrow.up.doc"){model.sendCandidate=built}
-                        .frame(maxWidth:.infinity).disabled(model.busy)
-                }
-                Button {model.buildMap()} label: {
-                    Label(T("Bouw kaart"),systemImage:"map.fill").fontWeight(.semibold).foregroundStyle(.primary)
-                }
-                    .buttonStyle(.bordered).frame(maxWidth:.infinity).disabled(!model.canBuild)
-                    .keyboardShortcut("b",modifiers:[.command,.shift])
             }.padding(Space.lg)
         }
         .sheet(isPresented:$showCoordinates){CoordinateEditor(model:model)}
@@ -272,11 +288,12 @@ struct OperationStatus: View {
                 }
             }
             HStack(spacing:Space.md) {
-                if model.busy || model.locations.isLocating { ProgressView().controlSize(.small) }
+                if model.busy || model.mapSetBuildProgress != nil || model.locations.isLocating { ProgressView().controlSize(.small) }
                 VStack(alignment:.leading,spacing:2) {
                     if model.busy && model.action == "device-maps" {
                         Text(T("Kaartgegevens ophalen")).font(.caption.weight(.semibold))
                     }
+                    if model.mapSetBuildProgress != nil {Text(model.mapSetBuildStep).font(.caption.weight(.semibold))}
                     Text(T(model.status)).lineLimit(2).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -286,7 +303,8 @@ struct OperationStatus: View {
                 }
                 Button(T("Log…")){model.showingLog=true}.controlSize(.small).disabled(model.log.isEmpty)
             }
-            if model.busy,let fraction=model.fraction { ProgressView(value:fraction) }
+            if let progress=model.mapSetBuildProgress {ProgressView(value:progress)}
+            else if model.busy,let fraction=model.fraction { ProgressView(value:fraction) }
         }
         .padding(.horizontal,Space.lg).padding(.vertical,Space.sm)
         .background(.bar)

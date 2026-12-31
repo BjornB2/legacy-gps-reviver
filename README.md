@@ -2,7 +2,7 @@
 
 **New maps for legacy Garmin GPS devices.**
 
-A native macOS map builder, uploader and map-history manager. Give an old GPS
+A native macOS mapset editor, builder and uploader. Give an old GPS
 current OpenStreetMap data instead of leaving useful hardware in a drawer.
 
 Early development release. Downloadable builds are provided through GitHub Releases. Independent project;
@@ -11,8 +11,7 @@ not affiliated with, endorsed by or sponsored by Garmin.
 ![The native macOS app with a real built OpenStreetMap preview of central Lisbon](website/assets/compose.png)
 
 *Actual app capture using an isolated Lisbon demo. No current-location marker or
-personal map history. The inset preview shows the built map content; GPS display
-may differ.*
+personal map history. The previews show the built map content; GPS display may differ.*
 
 [View the graphical website proposal](docs/website-preview.png) · [Serial connection](#serial-connection)
 
@@ -25,25 +24,28 @@ may differ.*
 - Exact clipping of vector lines and areas to the selected shape, including holes.
 - International OpenStreetMap data, including OpenSeaMap seamark tags.
 - Build old-format, non-routable Garmin IMG maps with standard monochrome symbols.
-- After building, show a switchable map-content preview inside the selected shape.
-- Immediate pre-build size indication with a visible uncertainty range, calibrated
-  on actual builds and refined by comparable recent maps from the same region.
+- Preview all built maps together, with one switch to show or hide their content.
+- Estimate the complete mapset before building, combining unchanged compiled maps
+  with estimates for new or edited maps. See the exact total after building.
 - Save each compiled IMG together with selection, options, source date and hashes.
 - Serial device identification; eMap map upload, full used-map backup and restore.
 - Read loaded map names, space usage and rectangular extents directly from the GPS.
-- Add named maps while retaining the maps already on the GPS, within the available space.
-- Show device map areas, names and sizes on the overview map.
-- Select and remove one or several loaded maps, retaining the others and a recovery copy.
-- Separate written, restart-required and byte-verified states.
+- Edit a complete local mapset with several named rectangles and independent layers.
+- Read existing GPS maps into the editor; keep unchanged maps without rebuilding.
+- Rename, resize, move or remove maps locally, with undo, redo and saved drafts.
+- Review the total capacity and estimated transfer time, then write the complete set once.
+- Separate written and restart-required states; packet checksums and acknowledgments
+  protect the transfer without a second full-content download.
 - Dutch, English, French, German and Spanish; follows macOS or choose a language in Settings.
 - Universal 2 Swift executable: arm64 and x86_64 in one `.app`.
 
-The Apple background is an orientation map. After a successful build, a local
-vector preview automatically covers the selected shape; **Map Preview**
-switches it off/on. It uses the actual clipped compiler input and generated
+The Apple background is an orientation map. After a successful build, local
+vector previews automatically cover the built rectangles; **Map Preview**
+switches them off/on together. It uses the actual clipped compiler input and generated
 style rules, with illustrative resolution quantization and labels. It does not
 decode the IMG or emulate Garmin's exact simplification, symbols or text layout.
-Changing the selection/options hides a stale preview until another build.
+Changing a map’s area or options hides its stale preview until another build;
+unchanged maps keep their previews.
 Older maps and imported backups without preview data can be rebuilt to add one.
 Only OSM vector data is exported. The optional water layers are not an official nautical chart and
 do not provide assured bathymetry, clearances or complete navigation aids.
@@ -135,31 +137,51 @@ USB-C-to-USB-A adapter or hub. The app does not install adapter drivers.
    macOS driver instructions. Close other software using the same port.
 
 No GPS connection is required to select areas, build maps or browse map history.
-Adding a built map preserves the existing maps. The app reads the GPS, checks the combined size and keeps a local recovery copy before writing. Restoring a backup remains an explicit replacement operation.
+Choose **Read GPS** to load the existing supplementary maps into the local editor.
+Unchanged files are reused from a matching local snapshot, or read once when
+necessary. Editing the local set does not write to the GPS. The final **Write map
+set to GPS** action replaces the complete supplementary set in one transfer; it
+checks the total size against card capacity without reading free space or map
+content again.
 
 ## Several maps, one data card
 
-![Multiple named maps on the overview map, using a public Lisbon demo inventory](website/assets/device-maps.png)
+![Several named rectangles in the mapset editor, using an isolated Lisbon demo](website/assets/device-maps.png)
 
-Add a map without replacing the others, as long as the combined set fits. Give each
-map a name, see its rectangular coverage and size on the overview, and select one
-or several maps for deletion in **GPS Device**. Names, bounds and available space
-come from the connected GPS, rather than local history. After writing, restart and
-refresh the map details. Backup restoration explicitly replaces the set.
+Build a set of named rectangular maps, each with its own detail level and layers.
+The left column lists the complete local set; click a row or inside a rectangle to
+select it. Rename, move, resize and remove maps locally, then build only those
+that changed. One continuous progress bar covers the complete build, and all
+available built previews appear together.
 
-*The screenshot uses an illustrative device inventory in Lisbon, Portugal.
-It contains no personal location or actual connected-device data.*
+The eMap write path replaces its supplementary mapset. Prepare all your changes
+first and send the complete set once, rather than retransmitting it after every
+small edit. The editor shows the estimated total and transfer time before building,
+then the exact total before writing. Changes must fit the total card capacity.
+
+Existing maps whose original build settings can be matched locally are editable.
+Other maps can be kept, renamed or removed; **Rebuild from OpenStreetMap** explicitly
+replaces their content when you want editable layers and geometry.
+
+*Screenshots use an isolated Lisbon demo, with no personal location or actual
+connected-device data.*
 
 ## Use
 
-1. Find a place and draw a rectangle. Drag its edges or corners to resize it, or drag inside to move the whole area.
-2. Choose detail and information switches under **Land** and **Water**. Buildings require **Fine**.
-3. Build the map. Actual compiled size appears afterward; oversize maps are refused.
-4. Open **GPS Device**, choose the USB serial port and read device info. The
-   device's serial interface must be set to **GARMIN**, not NMEA.
-5. Choose **Add to GPS**, enter a map name and review the combined size and remaining space. Existing maps are retained and a recovery copy is saved locally.
-6. Restart the GPS and choose **GPS restarted: read map details**. This refreshes names, rectangular coverage and free space without downloading the map content.
-7. Enable **Show maps on GPS** to see rectangular footprints, names, sizes and delete controls. In **GPS Device**, select several maps and choose **Delete selection** to remove them together. The remaining set is written once; restart and refresh the map details afterward.
+1. In **GPS Device**, choose the USB serial port and read device info. The device’s
+   serial interface must be set to **GARMIN**, not NMEA.
+2. Choose **Read GPS** to load existing maps, or **New map** to draw a new rectangle.
+3. Select each map in the left column or on the map. Give it a name, drag its edges
+   or corners to resize it, or drag inside the selected rectangle to move it.
+4. Choose independent detail and information switches under **Land** and **Water**.
+   Add more rectangles as needed. Renames and removals are staged locally; undo,
+   redo and **Save map set** remain available.
+5. Review the total estimate, then choose **Build map set**. Unchanged maps are
+   reused; changed maps are built locally. Inspect all previews and the exact size.
+6. Choose **Write map set to GPS** to replace the complete supplementary set once.
+   No free-space or full-content read is performed during this write.
+7. Restart the GPS and choose **GPS restarted: read map details** to refresh names,
+   rectangular coverage and free space without downloading all map content.
 
 During a transfer the GPS can display **Transferring**. The app records the phase
 and confirmed bytes in `restore-result.json`, retaining previous attempts under
@@ -177,11 +199,11 @@ again after restarting. Serial transfers of several megabytes take minutes.
 Turn it off only to select a local OSM file. The size estimate changes with the
 area, detail and selected information without downloading or building. It is an
 indicative range, not a capacity guarantee; only the compiled size is exact.
-Changing options invalidates a previous exact result. Matching versions can
-recover their exact size from history after relaunch.
+Changing options replaces that map’s exact result with an estimate. Unchanged
+compiled maps contribute their known size to the set total.
 Buildings default to off for new maps; existing saved recipes keep their choices.
-New maps enable only place names and roads.
-Paths, nature/parks, all water layers, buildings and other POIs start off. Switches are independent;
+New maps enable only place names, roads, and water/waterways.
+Paths, nature/parks, buildings and other POIs start off. Switches are independent;
 there are no map-type presets. Existing drafts/history keep their saved choices.
 Resize an existing selection directly on the map: corner/edge handles work
 without entering drawing mode. Drag away from the boundary to pan normally.

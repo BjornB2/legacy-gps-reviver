@@ -18,7 +18,7 @@ enum WorkspacePage: String, CaseIterable, Identifiable {
     case compose, history, device
     var id: String { rawValue }
     var title: String {
-        switch self { case .compose: "Kaart maken"; case .history: "Kaartgeschiedenis"; case .device: "GPS-apparaat" }
+        switch self { case .compose: "Kaartset"; case .history: "Kaartgeschiedenis"; case .device: "GPS-apparaat" }
     }
     var symbol: String {
         switch self { case .compose: "map"; case .history: "clock.arrow.circlepath"; case .device: "cable.connector" }
@@ -35,6 +35,25 @@ struct FoundDevice {
 
 @Observable final class AppModel {
     var page: WorkspacePage = .compose
+    var mapSet=MapSetDraft()
+    var selectedMapSetEntryID:String? = nil
+    var mapSetPreparedID:String? = nil
+    var mapSetTotalSize:Int? = nil
+    var showSetWriteConfirmation=false
+    var mapSetPipelineActive=false
+    var mapSetBuildProgress:Double?
+    var mapSetBuildStep=""
+    @ObservationIgnored var mapSetBuildUnit=0
+    @ObservationIgnored var mapSetBuildUnits=1
+    var mapSetBaselineID:String? = nil
+    var mapSetBaselineEntries:[MapSetEntry]=[]
+    var mapSetPreparedEntryMapIDs:[String:[String]]=[:]
+    @ObservationIgnored var mapSetUndoStack:[MapSetDraft]=[]
+    @ObservationIgnored var mapSetRedoStack:[MapSetDraft]=[]
+    @ObservationIgnored var mapSetLastUndoTime=Date.distantPast
+    @ObservationIgnored var mapSetApplyingEditor=false
+    @ObservationIgnored var mapSetBuildEntryID:String? = nil
+    @ObservationIgnored var lastWorkerResult:HistoryItem? = nil
     var selection=AreaSelection()
     var name=T("Nieuwe kaart")
     var profile="land" // Legacy serialization only; selected categories determine content.
@@ -78,15 +97,13 @@ struct FoundDevice {
     }
 
     var ports: [String]=[]
-    var port="" { didSet { if port != oldValue { device=nil;deviceMaps=nil;deviceMapsReadAt=nil;pendingDeviceWrite=nil;preparedMapAddition=nil }; UserDefaults.standard.set(port,forKey:"serialPort") } }
+    var port="" { didSet { if port != oldValue { device=nil;deviceMaps=nil;deviceMapsReadAt=nil;pendingDeviceWrite=nil }; if ProcessInfo.processInfo.environment["REVIVER_STORE"] == nil {UserDefaults.standard.set(port,forKey:"serialPort")} } }
     var device: FoundDevice? = nil
     var deviceMaps: DeviceMapInventory? = nil
     var showDeviceMaps=false
     var deviceMapsReadAt: Date? = nil
-    var removeCandidate: DeviceMapEntry? = nil
     var pendingDeviceWrite: HistoryItem? = nil
     var pendingWritePage:WorkspacePage = .device
-    var preparedMapAddition:MapAdditionPreview? = nil
     var busy=false {didSet {MenuState.shared.sync(self)}}
     var action="" {didSet {MenuState.shared.sync(self)}}
     var status="Selecteer een gebied op de kaart."
@@ -96,7 +113,6 @@ struct FoundDevice {
     var showingLog=false
     var showInspector=true
     var settingsTab="general"
-    var sendCandidate: HistoryItem? = nil
     var endpoint: String {
         get { UserDefaults.standard.string(forKey:"overpassEndpoint") ?? "https://overpass-api.de/api/interpreter" }
         set { UserDefaults.standard.set(newValue,forKey:"overpassEndpoint") }
@@ -112,7 +128,7 @@ struct FoundDevice {
             root=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0]
                 .appendingPathComponent("LegacyGPSReviver",isDirectory:true)
         }
-        port=UserDefaults.standard.string(forKey:"serialPort") ?? ""
+        port=ProcessInfo.processInfo.environment["REVIVER_STORE"] == nil ? (UserDefaults.standard.string(forKey:"serialPort") ?? "") : ""
         do {
             try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
             if let data=try? Data(contentsOf:root.appendingPathComponent("draft.json")),
@@ -122,12 +138,13 @@ struct FoundDevice {
                 if sourceFile.isEmpty && saved?["sourceMode"] == nil {sourceMode="extract"}
             }
         } catch { self.error="De lokale opslag kon niet worden geopend: \(error.localizedDescription)" }
+        restoreMapSetDraft()
     }
 
     var current: HistoryItem? { history.first { $0.id == selectedID } }
     var built: HistoryItem? {
-        let currentRecipe=recipe
-        return history.first{$0.complete && $0.config?.hasSameContents(as:currentRecipe) == true}
+        guard let entry=selectedMapSetEntry,!entry.removed,let id=entry.snapshotID else{return nil}
+        return history.first{$0.id==id && $0.complete}
     }
     var sizeEstimate: MapSizeEstimate? {
         guard selection.isReady else{return nil}
@@ -144,6 +161,7 @@ struct FoundDevice {
                   sourceFile:sourceFile,endpoint:endpoint,refresh:refresh,sourceMode:sourceMode)
     }
     func persist() {
+        syncSelectedMapSetDraft()
         MenuState.shared.sync(self)
         do { try JSONEncoder().encode(recipe).write(to:root.appendingPathComponent("draft.json"),options:.atomic) }
         catch { self.error="Gebied opslaan mislukt: \(error.localizedDescription)" }
@@ -162,17 +180,14 @@ struct FoundDevice {
         guard let config=item.config else { return }
         apply(config);loadPreview(for:item);drawing=false;page = .compose;focusSelection();persist()
     }
-    func newMap() {
-        guard !busy else { return }
-        selection=AreaSelection();name=T("Nieuwe kaart");builtID=nil;drawing=false;page = .compose
-        sourceFile="";refresh=false;sourceMode="extract"
-        profile="land";categories=InfoCategory.defaultSelection
-        persist()
-    }
+    func newMap() {addMapSetRectangle()}
     func changeShape(_ shape: SelectionShape) {
         selection=AreaSelection();selection.shape=shape;drawing=true;persist()
     }
-    func updateSelection(_ value: AreaSelection) { selection=value;persist() }
+    func updateSelection(_ value: AreaSelection) {
+        guard selectedMapSetEntry?.editable != false else{return}
+        selection=value;persist()
+    }
     func finishPolygon() { selection.closed=true;drawing=false;persist() }
     func undoPoint() { if !selection.vertices.isEmpty { selection.vertices.removeLast();selection.closed=false;persist() } }
     func focusSelection() {
@@ -247,14 +262,7 @@ struct FoundDevice {
         guard panel.runModal() == .OK,let url=panel.url else {return}
         Task {await run("import-backup",config:["directory":url.path])}
     }
-    func buildMap() {
-        guard canBuild else { return };persist()
-        do {
-            let data=try JSONEncoder().encode(recipe)
-            let config=try JSONSerialization.jsonObject(with:data) as? [String:Any] ?? [:]
-            Task { await run("build",config:config) }
-        } catch { self.error=error.localizedDescription }
-    }
+    func buildMap() {buildMapSet()}
     func probe() {
         guard !busy,!port.isEmpty else{return}
         device=nil;deviceMaps=nil;deviceMapsReadAt=nil
@@ -301,35 +309,6 @@ struct FoundDevice {
         mapTarget=MKCoordinateRegion(center:.init(latitude:latitude,longitude:normalized),span:span)
         mapTargetID=UUID();showDeviceMaps=true;drawing=false;page = .compose
     }
-    func prepareMapAddition(_ item:HistoryItem,name:String) async {
-        guard !busy,item.complete,DeviceMapName.isValid(name) else{return}
-        preparedMapAddition=nil
-        if port.isEmpty {await run("ports")}
-        guard !Task.isCancelled else{return}
-        guard !port.isEmpty else {error="Geen seriële poort gevonden";return}
-        await readDeviceAndMaps()
-        guard !Task.isCancelled,error==nil,device?.supported==true,let inventory=deviceMaps else{return}
-        await run("prepare-add-map",config:["port":port,"baud":baud,"id":item.id,"newName":DeviceMapName.normalized(name),"indexHash":inventory.indexHash])
-    }
-    func addMap(_ item:HistoryItem,name:String) {
-        guard canTransfer,item.complete,DeviceMapName.isValid(name),let prepared=preparedMapAddition,
-              prepared.incomingID==item.id,prepared.name==DeviceMapName.normalized(name),prepared.fits else{return}
-        pendingWritePage = .compose
-        Task {
-            await run("add-map",config:["port":port,"baud":baud,"preparedID":prepared.preparedID,"indexHash":prepared.indexHash])
-            await run("list")
-        }
-    }
-    func removeMap(_ map:DeviceMapEntry) {removeMaps([map])}
-    func removeMaps(_ maps:[DeviceMapEntry]) {
-        guard canTransfer,!maps.isEmpty,let inventory=deviceMaps,
-              maps.allSatisfy({ candidate in candidate.removable && inventory.maps.contains(where:{$0.id==candidate.id && $0.removable}) }) else{return}
-        pendingWritePage=page
-        Task {
-            await run("remove-map",config:["port":port,"baud":baud,"mapIDs":maps.map(\.id),"indexHash":inventory.indexHash])
-            await run("list")
-        }
-    }
     func readAfterDeviceRestart() {
         guard !busy,!port.isEmpty,let item=pendingDeviceWrite else{return}
         Task {
@@ -342,10 +321,6 @@ struct FoundDevice {
         }
     }
     func backup() { Task { await run("backup",config:["port":port,"name":"Backup van \(device?.name ?? "GPS")"]) } }
-    func restore(_ item: HistoryItem) {
-        guard canTransfer && item.complete else { return }
-        Task { await run("restore",config:["port":port,"id":item.id,"baud":baud]) }
-    }
     var baud: Int { UserDefaults.standard.integer(forKey:"baud") == 57600 ? 57600 : 115200 }
 
     func start() async {
@@ -366,7 +341,8 @@ struct FoundDevice {
         guard !busy else { return }
         let quiet=["list","ports"].contains(action)
         busy=true;self.action=action;fraction=nil
-        if ["restore","remove-map","add-map"].contains(action) {deviceMaps=nil;deviceMapsReadAt=nil;pendingDeviceWrite=nil}
+        if !quiet {lastWorkerResult=nil}
+        if ["restore","remove-map","add-map","write-set"].contains(action) {deviceMaps=nil;deviceMapsReadAt=nil;pendingDeviceWrite=nil}
         if !quiet {
             error=nil;log=[]
             switch action {
@@ -376,7 +352,7 @@ struct FoundDevice {
             }
         }
         defer {
-            if ["restore","remove-map","add-map"].contains(action) {device=nil;deviceMaps=nil;deviceMapsReadAt=nil}
+            if ["restore","remove-map","add-map","write-set"].contains(action) {device=nil;deviceMaps=nil;deviceMapsReadAt=nil}
             busy=false;self.action="";process=nil
         }
         let file=root.appendingPathComponent("request-\(UUID().uuidString).json")
@@ -409,6 +385,9 @@ struct FoundDevice {
                 switch action {
                 case "restore": status="Kaart geschreven. Herstart de GPS en haal de kaartgegevens op."
                 case "remove-map", "add-map": status="Aangepaste kaartset geschreven. Herstart de GPS en haal de kaartgegevens op."
+                case "assemble-set": status="Kaartset lokaal samengesteld. Klaar om te schrijven."
+                case "write-set": status="Kaartset geschreven. Herstart de GPS en haal de kaartgegevens op."
+                case "load-set": status="Kaarten uit de GPS in de lokale kaartset geladen."
                 case "prepare-add-map": status="De kaartset is gecontroleerd en klaar om toe te voegen."
                 case "device-maps": status="Kaarten en vrije ruimte uit de GPS gelezen."
                 case "backup": status="Volledige kaartbackup bewaard."
@@ -423,7 +402,12 @@ struct FoundDevice {
     private func consume(_ obj: [String:Any]) {
         switch obj["event"] as? String {
         case "progress":
-            if let value=obj["fraction"] as? Double { fraction=value }
+            if let value=obj["fraction"] as? Double {
+                fraction=value
+                if mapSetBuildProgress != nil {
+                    mapSetBuildProgress=max(mapSetBuildProgress ?? 0,(Double(mapSetBuildUnit)+min(1,max(0,value)))/Double(mapSetBuildUnits))
+                }
+            }
             if let text=obj["message"] as? String { status=text;log.append(text) }
         case "error":
             error=obj["message"] as? String
@@ -446,11 +430,10 @@ struct FoundDevice {
                 do {deviceMaps=try JSONDecoder().decode(DeviceMapInventory.self,from:data);deviceMapsReadAt=Date()}
                 catch {self.error="Kaartlijst lezen mislukt: \(error.localizedDescription)"}
             }
-        case "additionPreview":
-            if let data=try? JSONSerialization.data(withJSONObject:obj) {
-                do {preparedMapAddition=try JSONDecoder().decode(MapAdditionPreview.self,from:data)}
-                catch {self.error="Kaartset controleren mislukt: \(error.localizedDescription)"}
-            }
+        case "setPreview":
+            mapSetPreparedID=obj["preparedID"] as? String
+            mapSetTotalSize=obj["totalSize"] as? Int
+            mapSetPreparedEntryMapIDs=obj["entryMapIDs"] as? [String:[String]] ?? [:]
         case "position":
             if let latitude=obj["latitude"] as? Double,let longitude=obj["longitude"] as? Double {
                 centerOnLocation(GeoPoint(longitude,latitude),title:"GPS-positie (laatst gemeld)")
@@ -458,8 +441,21 @@ struct FoundDevice {
         case "result":
             if let value=obj["item"],let data=try? JSONSerialization.data(withJSONObject:value),
                let item=try? JSONDecoder().decode(HistoryItem.self,from:data) {
+                lastWorkerResult=item
                 history.removeAll{$0.id==item.id};history.insert(item,at:0);selectedID=item.id
-                if action == "build" { builtID=item.id;loadPreview(for:item) }
+                if action == "build" {
+                    builtID=item.id
+                    if let id=mapSetBuildEntryID,let index=mapSet.entries.firstIndex(where:{$0.id==id}) {
+                        mapSet.entries[index].snapshotID=item.id
+                        mapSet.entries[index].deviceMapID=nil
+                    }
+                    if mapSetBuildEntryID==selectedMapSetEntryID {loadPreview(for:item)}
+                }
+                else if action == "assemble-set" {page = .compose}
+                else if action == "write-set" {
+                    pendingDeviceWrite=item;pendingWritePage = .compose;page = .compose
+                    finishMapSetWrite(item)
+                }
                 else if ["remove-map","add-map"].contains(action) {
                     pendingDeviceWrite=item;page=pendingWritePage
                     if action == "add-map",item.state == "written_restart_required" {
