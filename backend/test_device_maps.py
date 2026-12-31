@@ -43,6 +43,35 @@ class DeviceMapTests(unittest.TestCase):
             self.assertEqual(value['used']+value['free'],value['capacity'])
             self.assertEqual(sum(m['allocatedSize']for m in value['maps'])+value['sharedBytes'],value['used'])
             self.assertTrue(all(m['removable']for m in value['maps']))
+    def test_inventory_does_not_read_large_map_payload(self):
+        # A 1.3 MB vector body must have no effect on inventory read volume.
+        original=self.images[0].read_bytes();files=extract(original)
+        files['10000001.RGN']=b'X'*1_300_000
+        image=pack_for_compiler(original,files)
+        with tempfile.TemporaryDirectory() as temp:
+            card=self.fake_card(image)
+            result,_,_=inventory(card,Path(temp))
+            self.assertGreater(result['used'],1_300_000)
+            self.assertIsNotNone(result['maps'][0]['bounds'])
+            self.assertFalse(any(name.endswith(('.RGN','.LBL','.SRT')) for name in card.reads))
+            self.assertLess(sum(len(files[name]) for name in card.reads if name),30_000)
+
+    def test_restart_metadata_updates_history_without_byte_verification(self):
+        from device_maps import record_restart
+        from emap_maps import import_image
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);snapshot=root/'snapshot'
+            import_image(self.images[0],snapshot)
+            save(snapshot/'restore-result.json',{'state':'written_restart_required','started':'2020-01-01T00:00:00+00:00'})
+            card=self.fake_card(self.images[0].read_bytes())
+            value,directory,_=inventory(card,root)
+            record_restart(snapshot,directory)
+            self.assertEqual(worker.item(snapshot)['state'],'uploaded')
+            self.assertFalse((snapshot/'verify-result.json').exists())
+            self.assertFalse(any(n.endswith(('.RGN','.LBL')) for n in card.reads))
+            with self.assertRaises(ValueError):
+                record_restart(snapshot,inventory(self.fake_card(),root)[1])
+
     def test_lossless_wrapper_handles_multi_part_file_allocations(self):
         files={'10000001.TRE':b'tre','10000001.RGN':b'X'*(512*241+17),'10000001.LBL':b'labels'}
         self.assertEqual(extract(pack_for_compiler(self.image,files)),files)

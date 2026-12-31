@@ -71,6 +71,11 @@ def item(path):
     restore = path/'restore-result.json'
     verify = path/'verify-result.json'
     if restore.exists(): result['state'] = json.loads(restore.read_text()).get('state','built')
+    restarted=path/'restart-result.json'
+    if restore.exists() and restarted.exists():
+        writing=json.loads(restore.read_text());read=json.loads(restarted.read_text())
+        if writing.get('state')=='written_restart_required' and read.get('readAt','')>writing.get('started',''):
+            result['state']='uploaded'
     if verify.exists():
         verification=json.loads(verify.read_text())
         writing=json.loads(restore.read_text()) if restore.exists() else {}
@@ -322,7 +327,10 @@ def serial_action(action, config, root):
         try:
             if action=='device-maps':
                 from device_maps import inventory
-                value,_,_=inventory(card,root)
+                value,directory,_=inventory(card,root)
+                if config.get('writtenID'):
+                    from device_maps import record_restart
+                    record_restart(safe_snapshot(root,config['writtenID']),directory)
                 emit('deviceMaps',**value)
             elif action in ('add-map','prepare-add-map'):
                 from device_maps import prepare_add,check_prepared_add

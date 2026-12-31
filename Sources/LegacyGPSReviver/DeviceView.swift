@@ -40,9 +40,9 @@ struct DeviceView: View {
                         }
                     }
                     if let pending=model.pendingDeviceWrite {
-                        Section(T("Herstart en controleer")) {
+                        Section(T("Herstart de GPS")) {
                             Label(T("De aangepaste kaartset is geschreven. Zet de GPS uit en weer aan met de kabel aangesloten."),systemImage:"restart")
-                            Button(T("GPS is herstart — controleer"),systemImage:"checkmark.shield"){model.verifyDeviceWrite()}
+                            Button(T("GPS is herstart: lees kaartgegevens"),systemImage:"arrow.clockwise"){model.readAfterDeviceRestart()}
                                 .disabled(model.port.isEmpty)
                             Text(pending.name).font(.caption).foregroundStyle(.secondary)
                         }
@@ -142,7 +142,7 @@ struct DeviceMapRemovalConfirmation: View {
 
             Text(T("De huidige kaartset wordt eerst lokaal bewaard. Daarna schrijft de app de overgebleven kaarten opnieuw naar de GPS."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
-            Text(T("Laat de GPS aangesloten en aan tijdens de overdracht. Herstart hem daarna en controleer de kaartset."))
+            Text(T("Laat de GPS aangesloten en aan tijdens de overdracht. Herstart hem daarna en haal de kaartgegevens op."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             HStack {
                 Spacer()
@@ -163,7 +163,7 @@ struct DeviceHelp: View {
                 Label(T("Geen andere app op dezelfde poort"),systemImage:"app.connected.to.app.below.fill")
             }
             Section(T("Na verzenden")) {
-                Text(T("Herstart de GPS met de kabel aangesloten. Selecteer de kaart in de geschiedenis en kies ‘GPS is herstart — controleer’."))
+                Text(T("Herstart de GPS en haal daarna de kaartgegevens op."))
             }
         }.formStyle(.grouped)
     }

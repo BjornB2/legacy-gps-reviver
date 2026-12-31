@@ -188,7 +188,9 @@ public struct HistoryItem: Codable, Identifiable, Sendable {
     public var stateTitle: String {
         switch state {
         case "verified": "Geverifieerd"
-        case "written_restart_required", "finish_unconfirmed": "Herstart en controle nodig"
+        case "uploaded": "Verzonden"
+        case "written_restart_required": "Herstart de GPS"
+        case "finish_unconfirmed": "Afronding niet bevestigd"
         case "writing": "Overdracht onderbroken"
         case "failed": "Overdracht mislukt"
         case "verification_failed": "Controle mislukt"

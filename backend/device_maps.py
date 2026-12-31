@@ -111,6 +111,18 @@ def inventory(card,root):
     return result,directory,metadata
 
 
+def record_restart(path,directory):
+    """Record a user-confirmed restart using live directory metadata only.
+
+    This is not content verification and never reads map vectors from the GPS.
+    """
+    path=Path(path);manifest=json.loads((path/'manifest.json').read_text())
+    _,_,entries=index(directory);expected=manifest['files']
+    if set(entries)!=set(expected) or any(entries[n]['size']!=v['size'] for n,v in expected.items()):
+        raise ValueError('De kaartinhoud is gewijzigd. Lees de geladen kaarten opnieuw uit.')
+    save(path/'restart-result.json',{'readAt':stamp(),'indexHash':sha(directory)})
+
+
 def pack_for_compiler(template,files):
     """Lossless unencrypted IMG wrapper, subsequently normalized by mkgmap."""
     bs,_,_=index(template);chunks={n:math.ceil(len(v)/bs) for n,v in files.items()}

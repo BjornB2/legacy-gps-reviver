@@ -507,3 +507,19 @@
 "Verwijder selectie" = "Eliminar selección";
 "Kaarten van GPS verwijderen" = "Eliminar mapas del GPS";
 "Verwijder geselecteerde kaarten" = "Eliminar mapas seleccionados";
+
+"GPS is herstart: lees kaartgegevens" = "GPS reiniciado: leer datos de mapas";
+"Kaartgegevens ophalen…" = "Leyendo datos de mapas…";
+"Kaartgegevens ophalen" = "Lectura de datos de mapas";
+"Na toevoegen herstart je de GPS en haal je de kaartgegevens op." = "Después de añadir el mapa, reinicia el GPS y lee los datos de mapas.";
+
+"Herstart de GPS" = "Reinicia el GPS";
+"Zet de GPS uit en weer aan voordat je de kaartgegevens ophaalt." = "Apaga y enciende el GPS antes de leer los datos de mapas.";
+"Herstart de GPS en haal daarna de kaartgegevens op." = "Reinicia el GPS y después lee los datos de mapas.";
+"Laat de GPS aangesloten en aan tijdens de overdracht. Herstart hem daarna en haal de kaartgegevens op." = "Mantén el GPS conectado y encendido durante la transferencia. Después reinícialo y lee los datos de mapas.";
+"Verzenden vervangt de volledige aanvullende kaartset." = "El envío sustituye todo el conjunto de mapas adicionales.";
+"Toevoegen bewaart de bestaande kaarten op de GPS." = "Al añadir se conservan los mapas existentes en el GPS.";
+"Aangepaste kaartset geschreven. Herstart de GPS en haal de kaartgegevens op." = "Conjunto de mapas actualizado escrito. Reinicia el GPS y lee los datos de mapas.";
+"Kaart geschreven. Herstart de GPS en haal de kaartgegevens op." = "Mapa escrito. Reinicia el GPS y lee los datos de mapas.";
+"Verzonden" = "Enviado";
+"Afronding niet bevestigd" = "Finalización no confirmada";

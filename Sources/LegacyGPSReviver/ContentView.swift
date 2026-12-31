@@ -198,8 +198,8 @@ struct MapInspector: View {
                         .monospacedDigit()
                 }.font(.caption)
                 if model.pendingDeviceWrite != nil {
-                    Text(T("Zet de GPS uit en weer aan voordat je controleert.")).font(.caption).foregroundStyle(.secondary)
-                    Button(T("GPS is herstart — controleer"),systemImage:"checkmark.shield"){model.verifyDeviceWrite()}
+                    Text(T("Zet de GPS uit en weer aan voordat je de kaartgegevens ophaalt.")).font(.caption).foregroundStyle(.secondary)
+                    Button(T("GPS is herstart: lees kaartgegevens"),systemImage:"arrow.clockwise"){model.readAfterDeviceRestart()}
                         .disabled(model.busy || model.port.isEmpty)
                 }
                 if let built=model.built {
@@ -273,7 +273,12 @@ struct OperationStatus: View {
             }
             HStack(spacing:Space.md) {
                 if model.busy || model.locations.isLocating { ProgressView().controlSize(.small) }
-                Text(T(model.status)).lineLimit(2).font(.caption).foregroundStyle(.secondary)
+                VStack(alignment:.leading,spacing:2) {
+                    if model.busy && model.action == "device-maps" {
+                        Text(T("Kaartgegevens ophalen")).font(.caption.weight(.semibold))
+                    }
+                    Text(T(model.status)).lineLimit(2).font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
                 if model.busy && model.action == "build" {
                     Button(T("Stop")){model.process?.terminate()}.controlSize(.small)

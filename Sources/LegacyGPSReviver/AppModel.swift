@@ -283,10 +283,12 @@ struct FoundDevice {
         await run("probe",config:["port":port])
         if error == nil,device?.supported == true {await refreshDeviceMaps()}
     }
-    func refreshDeviceMaps() async {
+    func refreshDeviceMaps(writtenID:String?=nil) async {
         guard canTransfer else{return}
         deviceMaps=nil;deviceMapsReadAt=nil
-        await run("device-maps",config:["port":port,"baud":baud])
+        var config:[String:Any]=["port":port,"baud":baud]
+        if let writtenID {config["writtenID"]=writtenID}
+        await run("device-maps",config:config)
     }
     func showDeviceMap(_ map:DeviceMapEntry) {
         guard let bounds=map.bounds else{return}
@@ -328,26 +330,21 @@ struct FoundDevice {
             await run("list")
         }
     }
-    func verifyDeviceWrite() {
+    func readAfterDeviceRestart() {
         guard !busy,!port.isEmpty,let item=pendingDeviceWrite else{return}
         Task {
             await run("probe",config:["port":port])
-            guard error == nil,device?.supported == true else{return}
-            await run("verify",config:["port":port,"id":item.id,"baud":baud])
-            if error == nil {
-                await refreshDeviceMaps()
-                showDeviceMaps=true;page=pendingWritePage
-            }
+            guard error==nil,device?.supported==true else{return}
+            await refreshDeviceMaps(writtenID:item.id)
+            guard error==nil,deviceMaps != nil,pendingDeviceWrite?.id==item.id else{return}
+            pendingDeviceWrite=nil;showDeviceMaps=true;page=pendingWritePage
+            await run("list")
         }
     }
     func backup() { Task { await run("backup",config:["port":port,"name":"Backup van \(device?.name ?? "GPS")"]) } }
     func restore(_ item: HistoryItem) {
         guard canTransfer && item.complete else { return }
         Task { await run("restore",config:["port":port,"id":item.id,"baud":baud]) }
-    }
-    func verify(_ item: HistoryItem) {
-        guard canTransfer && item.complete else { return }
-        Task { await run("verify",config:["port":port,"id":item.id,"baud":baud]) }
     }
     var baud: Int { UserDefaults.standard.integer(forKey:"baud") == 57600 ? 57600 : 115200 }
 
@@ -370,7 +367,14 @@ struct FoundDevice {
         let quiet=["list","ports"].contains(action)
         busy=true;self.action=action;fraction=nil
         if ["restore","remove-map","add-map"].contains(action) {deviceMaps=nil;deviceMapsReadAt=nil;pendingDeviceWrite=nil}
-        if !quiet { error=nil;log=[];status=action == "build" ? "Kaart voorbereiden…" : "Verbinding maken…" }
+        if !quiet {
+            error=nil;log=[]
+            switch action {
+            case "build":status="Kaart voorbereiden…"
+            case "device-maps":status="Kaartgegevens ophalen…"
+            default:status="Verbinding maken…"
+            }
+        }
         defer {
             if ["restore","remove-map","add-map"].contains(action) {device=nil;deviceMaps=nil;deviceMapsReadAt=nil}
             busy=false;self.action="";process=nil
@@ -403,11 +407,10 @@ struct FoundDevice {
             if task.terminationStatus != 0 && error == nil { error="De bewerking is gestopt. Bekijk het log en probeer opnieuw." }
             if !quiet && error == nil {
                 switch action {
-                case "restore": status="Kaart geschreven. Herstart de GPS, lees de apparaatinfo opnieuw en controleer de overdracht."
-                case "remove-map", "add-map": status="Aangepaste kaartset geschreven. Herstart de GPS en controleer de overdracht."
+                case "restore": status="Kaart geschreven. Herstart de GPS en haal de kaartgegevens op."
+                case "remove-map", "add-map": status="Aangepaste kaartset geschreven. Herstart de GPS en haal de kaartgegevens op."
                 case "prepare-add-map": status="De kaartset is gecontroleerd en klaar om toe te voegen."
                 case "device-maps": status="Kaarten en vrije ruimte uit de GPS gelezen."
-                case "verify": status="Alle kaartbestanden zijn identiek teruggelezen."
                 case "backup": status="Volledige kaartbackup bewaard."
                 case "build": status="Kaart gebouwd en bewaard in de geschiedenis."
                 case "import": status="Kaart geïmporteerd in de geschiedenis."
@@ -463,10 +466,6 @@ struct FoundDevice {
                         selection=AreaSelection();drawing=false;builtID=nil
                         previewTask?.cancel();mapPreview=nil;previewID=nil
                     }
-                }
-                else if action == "verify",pendingDeviceWrite?.id==item.id {
-                    if item.state == "verified" {pendingDeviceWrite=nil}
-                    page = pendingWritePage
                 }
                 else { page = .history }
             }

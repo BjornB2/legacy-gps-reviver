@@ -76,17 +76,15 @@ struct HistoryInspector: View {
                 }
                 Section(T("Overdracht")) {
                     if item.state == "written_restart_required" || item.state == "finish_unconfirmed" || item.state == "writing" {
-                        Label(T("Zet de GPS uit en weer aan voordat je controleert."),systemImage:"restart")
+                        Label(T("Zet de GPS uit en weer aan voordat je de kaartgegevens ophaalt."),systemImage:"restart")
                             .font(.callout)
                     }
                     Button(T(item.origin == "device_backup" ? "Zet backup terug…" : "Voeg toe aan GPS…"),systemImage:"arrow.up.doc"){model.sendCandidate=item}
                         .disabled(model.busy || !item.complete || (item.origin == "device_backup" && !model.canTransfer))
-                    Button(T("GPS is herstart — controleer"),systemImage:"checkmark.shield"){model.verify(item)}
-                        .disabled(!model.canTransfer || !item.complete)
                     if model.device == nil {
                         Button(T("Verbind een GPS")){model.page = .device}
                     }
-                    Text(T(item.origin == "device_backup" ? "Verzenden vervangt de volledige aanvullende kaartset. Alleen een geslaagde terugleescontrole krijgt de status Geverifieerd." : "Toevoegen bewaart de bestaande kaarten op de GPS. Alleen een geslaagde terugleescontrole krijgt de status Geverifieerd."))
+                    Text(T(item.origin == "device_backup" ? "Verzenden vervangt de volledige aanvullende kaartset." : "Toevoegen bewaart de bestaande kaarten op de GPS."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section {
@@ -154,7 +152,7 @@ struct AddMapConfirmation: View {
             }
             }.frame(height:72,alignment:.topLeading)
             Spacer(minLength:0)
-            Text(T("Na toevoegen herstart je de GPS en controleer je de kaartset."))
+            Text(T("Na toevoegen herstart je de GPS en haal je de kaartgegevens op."))
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
                 if model.error != nil {

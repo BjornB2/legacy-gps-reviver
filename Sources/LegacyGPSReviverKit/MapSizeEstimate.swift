@@ -17,7 +17,7 @@ public enum MapSizer {
         let weights: [String:Double] = ["roads":5,"paths":1,"buildings":30,"landuse":1,
             "water":1,"places":0.2,"food":0.5,"shops":0.5,"transport":0.4,
             "marinas":0.2,"mooring":0.2,"bridges":0.5,"seamarks":0.2]
-        return Set(recipe.categories).reduce(0) { result,key in
+        return Set(recipe.categories).sorted().reduce(0) { result,key in
             result + (key == "buildings" && recipe.detail != "full" ? 0 : weights[key,default:0])
         }
     }

@@ -145,7 +145,7 @@ Add a map without replacing the others, as long as the combined set fits. Give e
 map a name, see its rectangular coverage and size on the overview, and select one
 or several maps for deletion in **GPS Device**. Names, bounds and available space
 come from the connected GPS, rather than local history. After writing, restart and
-verify to refresh the inventory. Backup restoration explicitly replaces the set.
+refresh the map details. Backup restoration explicitly replaces the set.
 
 *The screenshot uses an illustrative device inventory in Lisbon, Portugal.
 It contains no personal location or actual connected-device data.*
@@ -158,15 +158,15 @@ It contains no personal location or actual connected-device data.*
 4. Open **GPS Device**, choose the USB serial port and read device info. The
    device's serial interface must be set to **GARMIN**, not NMEA.
 5. Choose **Add to GPS**, enter a map name and review the combined size and remaining space. Existing maps are retained and a recovery copy is saved locally.
-6. Restart the GPS and choose **GPS restarted — verify**. The app reads the written files back and refreshes the device inventory.
-7. Enable **Show maps on GPS** to see rectangular footprints, names, sizes and delete controls. In **GPS Device**, select several maps and choose **Delete selection** to remove them together. The remaining set is written once; restart and verify afterward.
+6. Restart the GPS and choose **GPS restarted: read map details**. This refreshes names, rectangular coverage and free space without downloading the map content.
+7. Enable **Show maps on GPS** to see rectangular footprints, names, sizes and delete controls. In **GPS Device**, select several maps and choose **Delete selection** to remove them together. The remaining set is written once; restart and refresh the map details afterward.
 
 During a transfer the GPS can display **Transferring**. The app records the phase
 and confirmed bytes in `restore-result.json`, retaining previous attempts under
 the snapshot's `transfers/` folder. Preparing flash uses a longer timeout than
 normal data packets. A failure during preparation can already have removed the
 old detail map even when zero data bytes were confirmed. Restart before retrying.
-If all bytes were confirmed but finishing was not, restart and verify first.
+If all bytes were confirmed but finishing was not, restart and inspect the map details before retrying.
 After any upload the app clears cached device recognition; read device info
 again after restarting. Serial transfers of several megabytes take minutes.
 
